@@ -179,3 +179,12 @@ Bank transfer works without this because staff confirm it manually.
    "reply to this email". It must be a real mailbox you read.
 
 The M-Pesa prompt needs a **whole-shilling** total; checkout blocks M-Pesa when the total has cents.
+
+### Card gateway contract
+The card integration is a **generic adapter**, not a specific provider SDK. Your card provider (or a small adapter in front of it) must:
+- accept `POST CARD_GATEWAY_INITIATE_URL` with `Authorization: Bearer <CARD_GATEWAY_SECRET>` and a JSON body
+  `{amount, currency, reference, order_id | invoice_id, customer:{email,phone}, return_url, callback_url}`;
+- answer with `{checkout_url (https), transaction_id, reference?, expires_at?}`;
+- later `POST` the callback URL with `x-payment-signature: sha256=<hex HMAC-SHA256 of the raw body using PAYMENT_CARD_WEBHOOK_SECRET>`
+  and a JSON body `{event_id, provider_transaction_id, status: paid|successful|failed, amount, currency, order_id | invoice_id, reference}`.
+If your provider's API differs (most hosted checkouts do), put an adapter between them. This contract is tested in `tests/integration`.

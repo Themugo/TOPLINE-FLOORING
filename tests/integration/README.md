@@ -37,6 +37,11 @@ python3 /tmp/dbtest/e2e_proj.py          # project / installation / site visit /
 python3 /tmp/dbtest/e2e_fin.py           # invoices and payments
 python3 /tmp/dbtest/edge_e2e.py          # real M-Pesa functions against the stand-in Safaricom
 python3 /tmp/dbtest/comm1.py             # real communications worker against the stand-in Brevo
+python3 /tmp/dbtest/cardcb.py            # card callback (signature, provider name, duplicates)
+python3 /tmp/dbtest/cardfull.py          # card initiate -> hosted checkout -> signed callback -> paid
+python3 /tmp/dbtest/webhooks.py          # email, SMS, delivery-report and WhatsApp inbound webhooks
+python3 /tmp/dbtest/attack.py            # what a visitor / customer / sales user can and cannot do
+python3 /tmp/dbtest/rls_audit.py         # table-by-table visibility matrix per role
 ```
 Scenario scripts print `PASS`/`FAIL` per check. They are written to be re-runnable on the same database (unique keys per run)
 but a clean replay is the reliable baseline. `start_all.sh` shows how the services were started in the sandbox where this

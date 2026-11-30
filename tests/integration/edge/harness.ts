@@ -32,6 +32,12 @@ globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => 
     }
     return jr({ error: 'unknown mock route' }, 404);
   }
+  if (url.host === 'card.test') {
+    rec('card');
+    if (req.headers.get('authorization') !== 'Bearer card-secret') return jr({ error: 'unauthorized' }, 401);
+    n++; const uid = `${Date.now()}${n}`;
+    return jr({ checkout_url: `https://pay.card.test/checkout/${uid}`, transaction_id: `CARD-TX-${uid}`, reference: (body as { reference?: string }).reference, expires_at: new Date(Date.now() + 30 * 60000).toISOString() });
+  }
   if (url.host === 'api.brevo.com') { rec('brevo'); if (config.brevo === 'error') return jr({ code: 'unauthorized', message: 'Key not found' }, 401); n++; return jr({ messageId: `<mock-${n}@brevo.test>` }, 201); }
   if (url.host === 'api.africastalking.com') { rec('sms'); n++; return jr({ SMSMessageData: { Message: 'Sent to 1/1', Recipients: [{ statusCode: 101, status: 'Success', messageId: `ATXid_${n}`, number: '+254712345678', cost: 'KES 0.8' }] } }); }
   if (url.host === 'graph.facebook.com') { rec('whatsapp'); n++; return jr({ messages: [{ id: `wamid.MOCK${n}` }] }); }
@@ -44,10 +50,12 @@ const env: Record<string, string> = {
   MPESA_CALLBACK_SECRET: 'cb-secret-123', MPESA_CALLBACK_URL: 'https://api.test/fn/payment-callback?secret=cb-secret-123',
   TOPLINE_SITE_URL: 'https://toplinefloorandwaterproofing.co.ke', TOPLINE_WEB_ORIGIN: 'https://toplinefloorandwaterproofing.co.ke',
   TOPLINE_WORKER_SECRET: 'worker-secret-123', BREVO_API_KEY: 'brevo-key', BREVO_SENDER_EMAIL: 'info@toplinefloorandwaterproofing.co.ke', BREVO_SENDER_NAME: 'Topline', BREVO_REPLY_TO_EMAIL: 'support@toplinefloorandwaterproofing.co.ke',
+  EMAIL_INBOUND_SECRET: 'email-in-secret', AT_INBOUND_SECRET: 'sms-in-secret', AT_DLR_SECRET: 'sms-dlr-secret', WHATSAPP_APP_SECRET: 'wa-app-secret', WHATSAPP_VERIFY_TOKEN: 'wa-verify', WHATSAPP_PHONE_NUMBER_ID: '1234567890', PAYMENT_WEBHOOK_SECRET: 'pay-webhook-secret', COMMUNICATION_WEBHOOK_SECRET: 'comm-webhook-secret',
+  CARD_GATEWAY_INITIATE_URL: 'https://card.test/initiate', CARD_GATEWAY_SECRET: 'card-secret', PAYMENT_CARD_WEBHOOK_SECRET: 'pay-webhook-secret',
   AT_API_KEY: 'at', AT_USERNAME: 'sandbox', AT_SENDER_ID: 'TOPLINE',
 };
 for (const [k, v] of Object.entries(env)) Deno.env.set(k, v);
-for (const name of ['payment-initiate', 'payment-callback', 'payment-status', 'deliver-communications', 'operations-scheduler']) {
+for (const name of ['payment-initiate', 'payment-callback', 'payment-status', 'deliver-communications', 'operations-scheduler', 'payment-webhook', 'email-inbound', 'sms-inbound', 'sms-delivery-report', 'whatsapp-webhook', 'communication-provider-webhook']) {
   current = name;
   try { await import(`${FN_DIR}/${name}/index.ts`); } catch (e) { console.error('LOAD FAIL', name, String(e).slice(0, 300)); }
 }
