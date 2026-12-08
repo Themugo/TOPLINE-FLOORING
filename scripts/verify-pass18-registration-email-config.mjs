@@ -9,7 +9,7 @@ const doc = fs.readFileSync('docs/CONFIGURATION-CHECKLIST.md','utf8');
 const used = new Set();
 for (const dir of fs.readdirSync('supabase/functions')) {
   const d = 'supabase/functions/' + dir; if (!fs.statSync(d).isDirectory()) continue;
-  for (const f of fs.readdirSync(d).filter((x) => x.endsWith('.ts'))) for (const mm of fs.readFileSync(d + '/' + f, 'utf8').matchAll(/Deno\.env\.get\("([A-Z_0-9]+)"/g)) used.add(mm[1]);
+  for (const f of fs.readdirSync(d).filter((x) => x.endsWith('.ts'))) for (const mm of fs.readFileSync(d + '/' + f, 'utf8').matchAll(/Deno\.env\.get\((["'])([A-Z_0-9]+)\1/g)) used.add(mm[2]);  // both quote styles
 }
 for (const k of used) if (!doc.includes('`' + k + '`')) throw new Error('Undocumented environment variable: ' + k);
 const toml = fs.readFileSync('supabase/config.toml','utf8');

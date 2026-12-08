@@ -3,7 +3,8 @@
 -- own namespace while preserving staff media operations and project-document
 -- isolation.
 
-ALTER TABLE IF EXISTS storage.objects ENABLE ROW LEVEL SECURITY;
+-- (2026-12-08) Removed `ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY`: storage.objects is owned by
+-- supabase_storage_admin, Supabase rejects the statement for the postgres role (42501), and RLS is always on there.
 
 DROP POLICY IF EXISTS "Topline private documents update" ON storage.objects;
 CREATE POLICY "Topline private documents update" ON storage.objects

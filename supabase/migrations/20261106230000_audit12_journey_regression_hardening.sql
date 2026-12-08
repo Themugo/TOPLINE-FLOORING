@@ -1,26 +1,10 @@
--- Phase 12 regression hardening.
--- The Phase 11 storage policy repair targets storage.objects; make the RLS
--- posture explicit in the ordered migration stream for fresh replays and
--- static migration-contract validation.
-
-ALTER TABLE IF EXISTS storage.objects ENABLE ROW LEVEL SECURITY;
-
--- Replace the previously published misspelling in live CMS/contact records
--- without overwriting an administrator's intentionally different address.
-UPDATE public.site_settings
-SET setting_value = jsonb_set(setting_value, '{contact,email}', to_jsonb('toplineflooringandwaterproofing@gmail.com'::text), true),
-    updated_at = now()
-WHERE setting_key = 'website_settings'
-  AND setting_value #>> '{contact,email}' = 'toplineflooringandwaterproofin@gmail.com';
-
-UPDATE public.site_settings
-SET setting_value = jsonb_set(setting_value, '{email}', to_jsonb('toplineflooringandwaterproofing@gmail.com'::text), true),
-    updated_at = now()
-WHERE setting_key = 'contact'
-  AND setting_value #>> '{email}' = 'toplineflooringandwaterproofin@gmail.com';
-
-UPDATE public.cms_content
-SET content = jsonb_set(content, '{email}', to_jsonb('toplineflooringandwaterproofing@gmail.com'::text), true),
-    updated_at = now()
-WHERE page IN ('contact', 'footer')
-  AND content->>'email' = 'toplineflooringandwaterproofin@gmail.com';
+-- Phase 12 regression hardening (reconciled 2026-12-08).
+--
+-- This migration originally (1) ran `ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY` and (2) rewrote the
+-- contact email to toplineflooringandwaterproofing@gmail.com. Both were removed before it reached production:
+--   (1) Supabase rejects ALTER TABLE on storage.objects for the postgres role (42501, owned by
+--       supabase_storage_admin) and RLS is always enabled on that table;
+--   (2) that address is not the business inbox (it is longer than Gmail allows). The owner confirmed the new
+--       address as toplinefloorandwaterproofing@gmail.com, applied by 20261208090000_company_contact_email_update.sql.
+-- Kept as a no-op so the migration history stays identical across environments.
+SELECT 1;

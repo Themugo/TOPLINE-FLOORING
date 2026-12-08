@@ -76,6 +76,19 @@ export async function createCustomerProjectDocumentUrl(storagePath: string, down
 }
 
 
+/**
+ * Short-lived (five-minute) link to one of the signed-in customer's shared documents.
+ * The customer-document-download Edge Function checks the customer's session and that the document belongs to them
+ * before signing; file locations are never sent to the browser otherwise.
+ */
+export async function getCustomerPortalDocumentUrl(documentId: string): Promise<string> {
+  const { data, error } = await supabase.functions.invoke('customer-document-download', { body: { document_id: documentId } });
+  if (error) throw error;
+  const url = (data as { url?: unknown } | null)?.url;
+  if (typeof url !== 'string' || !url) throw new Error('Could not create a secure document link');
+  return url;
+}
+
 export interface CustomerCommunicationTimelineItem {
   id: string; channel: string; direction: string; subject: string | null; message: string;
   status: string; external_reference: string | null; created_at: string;

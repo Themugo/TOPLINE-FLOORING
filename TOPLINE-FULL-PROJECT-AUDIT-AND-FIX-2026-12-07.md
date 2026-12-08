@@ -89,3 +89,29 @@ npm run verify:edge-functions-typecheck            # needs Deno 2
 bash supabase/local-test-harness/run-local.sh      # needs PostgreSQL 14+ (pgTAP optional)
 npm run test:g09-responsive-browser                # needs Chrome/Chromium, after build
 ```
+
+## Reconciliation with GitHub main (2026-12-08)
+
+After the push (`91f0818`), GitHub `main` turned out to also contain work that was not in the 2026-12-06 export:
+
+- **9 migrations** `20261106150000`–`20261106230000` (audit4–audit12), never applied to live. Reconciled:
+  - audit11 and audit12 lost `ALTER TABLE storage.objects …`, which Supabase rejects (42501).
+  - audit12's rewrite of the contact email to `toplineflooringandwaterproofing@gmail.com` was removed. That is not the business inbox and is longer than Gmail allows; the confirmed address is applied by `20261208090000`.
+  - Their surviving effect (8 function bodies, 2 comments) is applied to live by `supabase/live-apply/TOPLINE-LIVE-RECONCILE-AUDIT4-12-2026-12-08.sql`. A test run on a copy of the live database leaves it identical to a fresh build of all 188 migrations.
+- **`customer-document-download` edge function.** It was missing its `config.toml` entry (now `verify_jwt = true`), and the portal never called it, so customers could see their shared documents but not open them. The portal now has an "Open document" button using five-minute signed links.
+- **Frontend gaps that the audit gates expected but no commit delivered:**
+  - Checkout payment options now have a "Retry payment options" button instead of a dead end.
+  - Dialogs scroll within short phone screens.
+- **Removed duplicates and junk** (127 files): 36 stale `scripts/verify-audit-*` copies of the `verify-phase-*` gates (older, with fewer checks), 50 renamed copies of `docs/PHASE*` reports, 40 copies of root `.cmd` scripts under `scripts/operations/`, and an accidental `tatus` file (captured `git diff` output).
+- **Documentation and gates:**
+  - `SUPABASE_ANON_KEY` and `PAYMENT_CARD_WEBHOOK_SECRET` added to the configuration checklist.
+  - The environment-variable gate now also catches single-quoted `Deno.env.get('…')`, which is how these were missed.
+
+Result on the reconciled tree:
+- `verify:all` 200/200
+- 188/188 migrations replay
+- 17/17 SQL suites
+- 16/16 edge functions type-check
+- 280/280 smoke tests
+- build OK
+- browser checks 63/63

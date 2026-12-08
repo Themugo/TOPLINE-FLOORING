@@ -76,7 +76,7 @@ Never put a service-role or worker secret in a `VITE_*` variable.
 
 ## Current active chain (Phases 30–32 verification baseline)
 
-The manifest contains 179 uniquely timestamped active migrations. The current source candidate ends with `20261208090000_company_contact_email_update.sql`.
+The manifest contains 188 uniquely timestamped active migrations. The current source candidate ends with `20261208090000_company_contact_email_update.sql`.
 
 `20261106120000_customer_auth_trigger_order_hardening.sql` was rewritten on 2026-12-08, before it reached production: Supabase blocks trigger DDL on `auth.users` for the `postgres` role (42501), so the signup-linking fix now lives in Topline's own functions (`link_customer_portal_identity`, called by both auth trigger functions). Covered by `supabase/tests/auth_trigger_order_regression.sql`. Run the complete verification suite before any linked database deployment. This source count is not confirmation that the migration has been applied remotely.
 
@@ -246,6 +246,7 @@ These files were present in `supabase/migrations/` but not yet listed above. App
 - `20261106130000_inventory_stock_adjustment_hardening.sql` — permits zero stock counts; makes warehouse counts adjust global stock by the warehouse delta; audits variant stock and paid variant consumption against the exact variant; blocks deletion of warehouses holding stock and hard deletion of variants with stock/history; serializes stock transfers; validates product-linked, whole-unit purchase order receipts; automatically creates, updates, resolves and backfills low-stock alerts for products and variants.
 
 - `20261106140000_cart_checkout_variant_integrity.sql` — prevents order lines from bypassing active variant-level stock and validates product/variant ownership.
+- `20261106150000_audit4_payment_target_integrity.sql` … `20261106230000_audit12_journey_regression_hardening.sql` (audit4–audit12) — a parallel audit pass that reached GitHub but not the 2026-12-06 project export or the live database. Reconciled on 2026-12-08: audit11/audit12 lost a `storage.objects` ALTER TABLE that Supabase rejects (42501), and audit12's rewrite of the contact email to an invalid address was removed (the confirmed address is applied by `20261208090000`). Their surviving function versions (payment callback target/stale-failure integrity, delivery-callback channel/provider correlation, delivery action guards, idempotent scheduler re-sync) were applied to live by `supabase/live-apply/TOPLINE-LIVE-RECONCILE-AUDIT4-12-2026-12-08.sql`.
 - `20261107100000_order_fulfillment_finance_integrity.sql` — makes same-state order cancellation replay-safe (coupon use is released once), enforces valid order status transitions, prevents cancellation after dispatch/delivery, cancels and audits pre-dispatch deliveries, and binds refund requests to a single payment transaction with per-transaction balance checks and accurate fully-refunded status derivation.
 - `20261107110000_payment_initiation_atomic_reservation.sql` — serializes payment-attempt creation under an order/invoice row lock; atomically inserts the payment transaction and attempt, rechecks the outstanding balance, and blocks concurrent online charge attempts across different idempotency keys.
 

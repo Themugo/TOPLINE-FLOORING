@@ -19,7 +19,9 @@ check('Customer portal keeps dashboard refresh and sign-out actions', portal.inc
 check('Customer order recovery keeps provider-confirmed payment messaging', trackOrder.includes('Resume payment') && trackOrder.includes('Payment status is confirmed by the provider callback'));
 check('Admin shell retains mobile drawer, safe-area and offline affordances', adminLayout.includes('h-dvh') && adminLayout.includes('overscroll-contain') && adminLayout.includes('safe-area') && adminLayout.includes('offline'));
 check('Customer shell retains mobile navigation and safe-area spacing', customerLayout.includes('safe-area') && mobileActionBar.includes('Primary mobile navigation') && mobileActionBar.includes('env(safe-area-inset-bottom)'));
-check('Phase 12 makes storage RLS explicit for migration replay', /ALTER TABLE IF EXISTS storage\.objects ENABLE ROW LEVEL SECURITY/i.test(phase12Migration));
+// Supabase rejects ALTER TABLE on storage.objects for the postgres role (42501) and RLS is always on there, so the
+// migration must NOT contain it, and must not rewrite the contact email (owner-confirmed address is applied by 20261208090000).
+check('Phase 12 contains no storage.objects table DDL and no contact-email rewrite', !/ALTER\s+TABLE[^;]*storage\.objects/i.test(phase12Migration.replace(/^--.*$/gm, '')) && !/UPDATE\s+public\.(site_settings|cms_content)/i.test(phase12Migration));
 check('Customer data functions have documented anon-key configuration', configChecklist.includes('`SUPABASE_ANON_KEY`') && configChecklist.includes('customer-data-export, customer-document-download'));
 
 let failed = 0;
