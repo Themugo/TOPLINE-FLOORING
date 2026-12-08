@@ -11,7 +11,7 @@ const serviceRoleKey: string = serviceRoleKeyEnv;
 const workerSecret: string = workerSecretEnv;
 
 const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
-const jobs = ['deliver_communications','expire_inventory_reservations','reconcile_payment_provider_events','reconcile_communications','invoice_reminders','expire_payment_attempts'] as const;
+const jobs = ['deliver_communications','expire_inventory_reservations','reconcile_payment_provider_events','reconcile_communications','invoice_reminders','expire_payment_attempts','quotation_follow_ups'] as const;
 type Job = typeof jobs[number];
 
 function authorized(req: Request) {
@@ -57,6 +57,11 @@ async function runJob(job: Job, source: string) {
       result = response.data;
     } else if (job === 'invoice_reminders') {
       const response = await supabase.rpc('queue_invoice_reminders_worker_360');
+      if (response.error) throw response.error;
+      result = response.data;
+    } else if (job === 'quotation_follow_ups') {
+      // Customer reminders for unanswered quotations, expiry notices and the daily staff follow-up digest.
+      const response = await supabase.rpc('queue_quotation_follow_ups_worker_360');
       if (response.error) throw response.error;
       result = response.data;
     } else {

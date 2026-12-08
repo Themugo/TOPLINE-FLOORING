@@ -248,6 +248,7 @@ export interface Quotation {
   total_amount: number;
   pdf_url: string | null;
   sent_at: string | null;
+  last_sent_at?: string | null;
   responded_at: string | null;
   converted_order_id: string | null;
   lead_id: string | null;

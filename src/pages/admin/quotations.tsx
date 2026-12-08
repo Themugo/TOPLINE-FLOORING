@@ -10,7 +10,7 @@ import { generateQuotationPdf } from '@/lib/pdf';
 import { useTaxSettings } from '@/lib/tax';
 import { useToast } from '@/hooks/use-toast';
 import type { Quotation, QuotationItem, QuotationStatus } from '@/lib/types';
-import { convertQuotationToOrder, createLeadFromQuotation, upsertQuotationItem, removeQuotationItem } from '@/lib/lifecycle';
+import { convertQuotationToOrder, createLeadFromQuotation, upsertQuotationItem, removeQuotationItem, setQuotationValidUntil } from '@/lib/lifecycle';
 
 const STATUS_FLOW: { value: QuotationStatus; label: string; color: string }[] = [
   { value: 'draft', label: 'Draft', color: 'bg-gray-100 text-gray-700' },
@@ -21,17 +21,38 @@ const STATUS_FLOW: { value: QuotationStatus; label: string; color: string }[] = 
   { value: 'converted', label: 'Converted to Order', color: 'bg-primary-200 text-primary-800' },
   // Legacy values - still selectable so old records aren't stuck, but not
   // part of the new flow going forward.
-  { value: 'new', label: 'New (legacy)', color: 'bg-gray-100 text-gray-500' },
+  // Website requests arrive as "new" until staff prepare a quotation.
+  { value: 'new', label: 'New request', color: 'bg-amber-100 text-amber-800' },
   { value: 'contacted', label: 'Contacted (legacy)', color: 'bg-gray-100 text-gray-500' },
   { value: 'quoted', label: 'Quoted (legacy)', color: 'bg-gray-100 text-gray-500' },
   { value: 'won', label: 'Won (legacy)', color: 'bg-gray-100 text-gray-500' },
   { value: 'lost', label: 'Lost (legacy)', color: 'bg-gray-100 text-gray-500' },
 ];
 
-// transition_quotation_status only accepts the current flow. Legacy statuses are shown for records that already carry
-// one (so they are not blank) but must never be offered as a target: picking one fails with "Invalid quotation status".
-const LEGACY_STATUSES = new Set<string>(['new', 'contacted', 'quoted', 'won', 'lost']);
+// Mirrors private.quotation_status_allowed (the database enforces it). "Converted" is never picked by hand: the
+// Convert to Order action creates the order and project and sets it.
+const NEXT_STATUSES: Record<string, QuotationStatus[]> = {
+  new: ['draft', 'sent', 'rejected'],
+  contacted: ['draft', 'sent', 'rejected'],
+  draft: ['sent', 'rejected'],
+  sent: ['draft', 'negotiating', 'accepted', 'rejected'],
+  quoted: ['draft', 'negotiating', 'accepted', 'rejected'],
+  negotiating: ['draft', 'sent', 'accepted', 'rejected'],
+  accepted: ['negotiating', 'rejected'],
+  won: ['negotiating', 'rejected'],
+  rejected: ['draft', 'negotiating'],
+  lost: ['draft', 'negotiating'],
+  converted: [],
+};
+const statusOptions = (current: string) => {
+  const allowed = new Set<string>([current, ...(NEXT_STATUSES[current] || [])]);
+  return STATUS_FLOW.filter((s) => allowed.has(s.value));
+};
+/** Items are fixed once the customer has the quotation (or it is closed); move it back to Draft/Negotiating to revise. */
+const ITEMS_LOCKED = new Set<string>(['sent', 'quoted', 'accepted', 'rejected', 'converted', 'won', 'lost']);
+const VALIDITY_LOCKED = new Set<string>(['accepted', 'rejected', 'converted', 'won', 'lost']);
 const statusMeta = (status: string) => STATUS_FLOW.find((s) => s.value === status) || STATUS_FLOW[0];
+const formatDate = (value: string | null | undefined) => (value ? new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' }) : '-');
 
 export default function AdminQuotations() {
   const { quotations, loading, refetch } = useQuotations();
@@ -41,6 +62,8 @@ export default function AdminQuotations() {
   const [selected, setSelected] = useState<Quotation | null>(null);
 
   const updateStatus = async (id: string, status: string) => {
+    const quotation = quotations.find((q) => q.id === id);
+    if (status === 'sent' && !confirm(`Send this quotation to ${quotation?.email || 'the customer'}? They will receive the itemised quotation by email, and its items are locked until you move it back to Draft or Negotiating.`)) return;
     try {
       const { data, error } = await supabase.rpc('transition_quotation_status', {
         p_quotation_id: id,
@@ -49,8 +72,15 @@ export default function AdminQuotations() {
       });
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || 'Quotation status update failed');
+      if (status === 'sent') {
+        toast(data.customer_email_queued
+          ? { title: `Quotation ${data.quotation_number || ''} sent`, description: `Emailed to ${data.customer_email}. It is valid until ${formatDate(data.valid_until)}.` }
+          : { title: 'Quotation marked as sent, but no email was queued', description: 'The address is missing, invalid or has bounced before. Contact the customer directly or download the PDF.', variant: 'destructive' });
+      }
       await refetch();
-      if (selected?.id === id) setSelected({ ...selected, status: status as QuotationStatus });
+      if (selected?.id === id) {
+        setSelected({ ...selected, status: status as QuotationStatus, quotation_number: data.quotation_number ?? selected.quotation_number, valid_until: data.valid_until ?? selected.valid_until });
+      }
     } catch (error) {
       toast({ title: 'Failed to update status', description: errorMessage(error), variant: 'destructive' });
     }
@@ -139,9 +169,11 @@ export default function AdminQuotations() {
                     <select
                       value={q.status}
                       onChange={(e) => updateStatus(q.id, e.target.value)}
+                      disabled={q.status === 'converted'}
+                      aria-label={`Status of quotation ${q.quotation_number || quotationRequestReference(q.id)}`}
                       className={`text-xs font-medium px-2 py-1 rounded-full border-0 ${statusMeta(q.status).color}`}
                     >
-                      {STATUS_FLOW.filter((s) => !LEGACY_STATUSES.has(s.value) || s.value === q.status).map((s) => (
+                      {statusOptions(q.status).map((s) => (
                         <option key={s.value} value={s.value}>{s.label}</option>
                       ))}
                     </select>
@@ -200,6 +232,24 @@ function QuotationDetail({
   const [items, setItems] = useState<QuotationItem[]>(quotation.items || []);
   const [newItem, setNewItem] = useState({ description: '', quantity: '1', unit: 'sqm', unit_price: '0' });
   const [saving, setSaving] = useState(false);
+  const [validUntil, setValidUntil] = useState(quotation.valid_until?.slice(0, 10) || '');
+  const itemsLocked = ITEMS_LOCKED.has(quotation.status);
+  const validityEditable = !VALIDITY_LOCKED.has(quotation.status);
+
+  const handleSaveValidity = async () => {
+    if (!validUntil) return;
+    setSaving(true);
+    try {
+      const result = await setQuotationValidUntil(quotation.id, validUntil);
+      if (!result.success) throw new Error(result.error || 'Could not update the validity date');
+      toast({ title: 'Validity updated', description: `Valid until ${formatDate(validUntil)}.` });
+      onUpdated();
+    } catch (err) {
+      toast({ title: 'Failed to update validity', description: errorMessage(err), variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const recalcTotals = (list: QuotationItem[]) => {
     const subtotal = list.reduce((sum, i) => sum + i.line_total, 0);
@@ -273,12 +323,24 @@ function QuotationDetail({
           <div><span className="text-gray-500">Project:</span> {quotation.project_type || '-'}</div>
           <div><span className="text-gray-500">Area:</span> {quotation.area_size || '-'}</div>
           <div className="col-span-2"><span className="text-gray-500">Location:</span> {quotation.location || '-'}</div>
+          <div><span className="text-gray-500">Status:</span> {statusMeta(quotation.status).label}</div>
+          <div><span className="text-gray-500">Last sent:</span> {quotation.last_sent_at || quotation.sent_at ? formatDateTime((quotation.last_sent_at || quotation.sent_at) as string) : 'Not sent yet'}</div>
+          <div className="col-span-2">
+            <label htmlFor="quotation-valid-until" className="text-gray-500">Valid until:</label>{' '}
+            {validityEditable ? (
+              <span className="inline-flex items-center gap-2">
+                <input id="quotation-valid-until" type="date" className="input text-sm py-1 w-auto" value={validUntil} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setValidUntil(e.target.value)} />
+                <button type="button" onClick={handleSaveValidity} disabled={saving || !validUntil || validUntil === quotation.valid_until?.slice(0, 10)} className="btn-secondary text-xs px-3 py-1">Save date</button>
+                {!quotation.valid_until && <span className="text-xs text-gray-500">Set automatically to 30 days when sent</span>}
+              </span>
+            ) : formatDate(quotation.valid_until)}
+          </div>
         </div>
 
         {quotation.message && (
           <div className="mb-6">
             <p className="text-sm text-gray-500 mb-1">Message:</p>
-            <p className="bg-gray-50 p-3 rounded text-sm">{quotation.message}</p>
+            <p className="bg-gray-50 p-3 rounded text-sm whitespace-pre-wrap">{quotation.message}</p>
           </div>
         )}
 
@@ -293,13 +355,20 @@ function QuotationDetail({
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="font-medium">{formatKES(item.line_total)}</span>
-                  <button onClick={() => handleRemoveItem(item.id)}><Trash2 className="w-4 h-4 text-red-500" /></button>
+                  {!itemsLocked && <button type="button" onClick={() => handleRemoveItem(item.id)} aria-label={`Remove ${item.description}`}><Trash2 className="w-4 h-4 text-red-500" /></button>}
                 </div>
               </div>
             ))}
             {items.length === 0 && <p className="text-xs text-gray-400">No line items yet - add products/services below to build an itemized quote.</p>}
           </div>
 
+          {itemsLocked ? (
+            <p className="text-xs text-gray-600 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              {quotation.status === 'converted' || quotation.status === 'won'
+                ? 'This quotation has been converted to an order, so its items are final.'
+                : 'Items are locked because the customer already has this quotation (or it is closed). To revise it, change the status to Draft or Negotiating, edit the items, then send it again.'}
+            </p>
+          ) : (<>
           <div className="grid grid-cols-5 gap-2">
             <input
               placeholder="Description"
@@ -314,6 +383,7 @@ function QuotationDetail({
           <button onClick={handleAddItem} disabled={saving} className="btn-secondary text-sm mt-2 flex items-center gap-1">
             <Plus className="w-4 h-4" /> Add Line Item
           </button>
+          </>)}
         </div>
 
         {items.length > 0 && (

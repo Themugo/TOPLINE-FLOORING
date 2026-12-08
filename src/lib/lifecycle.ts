@@ -128,6 +128,11 @@ export function upsertQuotationItem(input: { quotationId: string; itemId?: strin
   });
 }
 
+/** Staff set how long a quotation stays valid (today .. one year ahead); refused once it is accepted, declined or converted. */
+export function setQuotationValidUntil(quotationId: string, validUntil: string) {
+  return callLifecycle('set_quotation_valid_until', { p_quotation_id: quotationId, p_valid_until: validUntil });
+}
+
 export function removeQuotationItem(itemId: string) {
   return callLifecycle('remove_quotation_item_transaction', { p_item_id: itemId });
 }

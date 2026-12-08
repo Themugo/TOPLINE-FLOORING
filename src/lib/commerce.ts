@@ -10,6 +10,8 @@ export interface QuotationRequestInput {
   message?: string;
   budgetRange?: string;
   timeline?: string;
+  company?: string;
+  areaSize?: string;
 }
 
 export interface QuotationRequestResult {
@@ -47,6 +49,9 @@ export async function submitQuotationRequest(input: QuotationRequestInput): Prom
     p_message: input.message?.trim() || '',
     p_budget_range: input.budgetRange?.trim() || '',
     p_timeline: input.timeline?.trim() || '',
+    // Stored in their own fields so staff alerts and the lead show them (not only inside the message).
+    p_company: input.company?.trim() || '',
+    p_area_size: input.areaSize?.trim() || '',
   });
 
   if (error) throw error;

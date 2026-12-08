@@ -13,12 +13,13 @@ const versions = files.map((file) => file.match(/^(\d{14})_/)?.[1]);
 assert(versions.every(Boolean), 'An active migration has an invalid timestamp.');
 assert(new Set(versions).size === versions.length, 'Duplicate migration timestamps detected.');
 assert(versions.every((version, index) => index === 0 || versions[index - 1] < version), 'Migration ordering is not strictly increasing.');
-assert(files.length === 189, `Expected 189 active migrations, found ${files.length}.`);
+assert(files.length === 190, `Expected 190 active migrations, found ${files.length}.`);
 assert(files.includes(migration), 'G-20 identity verification migration must remain in the active source chain.');
 assert(files.includes('20261110140000_g19_hse_dashboard_evidence_and_owner_validation.sql'), 'G-19 HSE dashboard evidence follow-up must remain in the active source chain.');
 assert(files.includes('20261124100000_keep_stock_while_payment_in_progress.sql'), 'Stock-while-paying reservation rule must remain in the active source chain.');
 assert(files.includes('20261207091000_browser_role_privilege_drift_hardening.sql'), 'Browser-role privilege drift hardening must remain in the active source chain.');
-assert(files.at(-1) === '20261208100000_database_linter_hardening.sql', 'Database linter hardening must be the latest source migration.');
+assert(files.at(-1) === '20261208110000_enquiry_quotation_communication_flow.sql', 'Enquiry/quotation communication flow must be the latest source migration.');
+assert(files.includes('20261208100000_database_linter_hardening.sql'), 'Database linter hardening migration must stay in the source sequence.');
 assert(files.includes('20261208090000_company_contact_email_update.sql'), 'Company contact email update migration must stay in the source sequence.');
 
 const sql = read(`supabase/migrations/${migration}`);
@@ -59,7 +60,7 @@ assert(pkg.scripts?.['test:g20-data-subject-privacy'], 'G-20 test command missin
 assert(read('.github/workflows/ci.yml').includes('npm run verify:g20-data-subject-privacy'), 'G-20 CI gate missing.');
 const manifest = read('supabase/MIGRATION_MANIFEST.md');
 assert(manifest.includes(migration), 'G-20 migration missing from manifest.');
-assert(manifest.includes('contains 189 uniquely timestamped active migrations'), 'Migration manifest count is stale.');
+assert(manifest.includes('contains 190 uniquely timestamped active migrations'), 'Migration manifest count is stale.');
 
 if (failures.length) {
   console.error('G-20 DATA-SUBJECT PRIVACY FAILED');

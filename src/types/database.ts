@@ -9980,7 +9980,9 @@ export type Database = {
       }
       submit_quotation_request: {
         Args: {
+          p_area_size?: string
           p_budget_range?: string
+          p_company?: string
           p_county?: string
           p_email: string
           p_message?: string
@@ -10037,6 +10039,10 @@ export type Database = {
       }
       transition_quotation_status: {
         Args: { p_quotation_id: string; p_reason?: string; p_status: string }
+        Returns: Json
+      }
+      set_quotation_valid_until: {
+        Args: { p_quotation_id: string; p_valid_until: string }
         Returns: Json
       }
       transition_service_case_360: {

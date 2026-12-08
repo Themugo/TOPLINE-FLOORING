@@ -102,8 +102,10 @@ export default function Quotation() {
         county: form.location,
         projectType: form.project_type,
         service: form.project_type,
-        message: `Company: ${form.company || 'Not provided'}\nArea: ${form.area_size ? `${form.area_size} sqm` : 'Not provided'}\nSubstrate: ${form.substrate_condition}\nDetails: ${form.message}`,
+        message: `Substrate: ${form.substrate_condition}\nDetails: ${form.message}`,
         timeline: form.timeline,
+        company: form.company,
+        areaSize: !isMaterialEnquiry && form.area_size ? `${form.area_size} sqm` : '',
       });
 
       // The reference comes from the saved request. It is never invented in the browser.
