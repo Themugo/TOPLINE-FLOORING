@@ -19,8 +19,11 @@ export interface AboutPageSettings {
   cta_button: string;
 }
 
-/** Shown while the business has not uploaded its own photo to storage. Admin can copy it into the bucket with one click. */
-export const DEFAULT_ABOUT_IMAGE = 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1200&q=80';
+/**
+ * Shown while the business has not uploaded its own photo. A local, clearly branded panel: the previous default
+ * was a hot-linked stock photo that visitors could take for Topline's own team or site work.
+ */
+export const DEFAULT_ABOUT_IMAGE = '/images/placeholders/brand.svg';
 
 export const DEFAULT_ABOUT_PAGE: AboutPageSettings = {
   eyebrow: 'About Us',

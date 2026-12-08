@@ -32,6 +32,7 @@ export default function AdminInventory() {
   const [countWarehouseId, setCountWarehouseId] = useState('');
   const [adjustmentForm, setAdjustmentForm] = useState({ product_id: '', warehouse_id: '', quantity: 0, type: 'in' as 'in' | 'out' | 'adjustment', notes: '' });
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- load once on mount; fetchData is recreated every render and is also called after each save
   useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {

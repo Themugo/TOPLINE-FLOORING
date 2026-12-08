@@ -1,0 +1,8 @@
+# Live apply scripts (Supabase SQL Editor)
+
+Used on 2026-12-08 because the live project (`cvjmfplhdlfvqnnmzqcp`) had stopped at `20261104180000` (147 migrations).
+
+- `TOPLINE-LIVE-DIAGNOSTIC-2026-12-08.sql`: read-only. For each migration since 1 Nov 2026, reports whether it is recorded and whether its functions, triggers and policies are actually in effect.
+- `TOPLINE-LIVE-CATCHUP-2026-12-08.sql`: applies `20261106120000` … `20261208090000` (32 migrations) in one transaction, records them in `supabase_migrations.schema_migrations`, and prints a verification table. It refuses to run against a different state.
+
+Supabase note: since April 2025 the `postgres` role cannot create or drop triggers on `auth.users` (or alter `auth`/`storage`/`realtime` tables). Policies on `storage.objects` are still allowed. Migrations must not include auth/storage table DDL.

@@ -62,6 +62,24 @@ BEGIN
   END IF;
 END $$;
 
+-- 6b. Tables created by FUTURE migrations must not inherit TRUNCATE/TRIGGER/REFERENCES or anonymous writes
+-- from Supabase's default privileges (TRUNCATE bypasses RLS). Regressed for business_payment_accounts.
+DO $$
+BEGIN
+  BEGIN
+    CREATE TABLE public.reg_default_privilege_probe(id int);
+    IF has_table_privilege('authenticated','public.reg_default_privilege_probe','TRUNCATE')
+       OR has_table_privilege('anon','public.reg_default_privilege_probe','TRUNCATE')
+       OR has_table_privilege('authenticated','public.reg_default_privilege_probe','TRIGGER')
+       OR has_table_privilege('anon','public.reg_default_privilege_probe','INSERT') THEN
+      RAISE EXCEPTION 'new public tables still inherit browser-role TRUNCATE/TRIGGER/anonymous write privileges';
+    END IF;
+    RAISE EXCEPTION 'regression rollback' USING ERRCODE = 'P0099';
+  EXCEPTION WHEN SQLSTATE 'P0099' THEN
+    NULL;
+  END;
+END $$;
+
 -- 7. Behavioural: acknowledgement emails contain real line breaks and the per-address limit holds.
 DO $$
 DECLARE v_msg text; i int; ok_count int := 0; v_res json;
@@ -189,6 +207,27 @@ BEGIN
     PERFORM public.record_inbound_communication_worker('brevo_inbound','email','reg-normal@example.org', NULL, 'Hello', 'A normal message.', 'reg-normal', NULL, NULL, '{"k":"v"}'::jsonb);
     SELECT message INTO v_normal FROM public.communication_inbound WHERE provider_message_id = 'reg-normal';
     IF v_normal IS DISTINCT FROM 'A normal message.' THEN RAISE EXCEPTION 'normal inbound message was altered'; END IF;
+
+    -- Two customers share an address: the reply must not be attached to either of them (privacy), it is
+    -- flagged for staff review instead. A unique sender is matched and threaded. (Regressed in 20261107200000.)
+    INSERT INTO public.customers(name, email, phone) VALUES ('Reg Twin A', 'reg-twin@example.org', '0700830830'), ('Reg Twin B', 'REG-TWIN@example.org', '0700830831');
+    INSERT INTO public.customers(name, email, phone) VALUES ('Reg Solo', 'reg-solo@example.org', '0700830832');
+    PERFORM public.record_inbound_communication_worker('brevo_inbound','email','reg-twin@example.org', NULL, 'Hi', 'Shared mailbox reply.', 'reg-twin', NULL, NULL, '{}'::jsonb);
+    IF (SELECT customer_id IS NOT NULL OR match_status <> 'ambiguous' FROM public.communication_inbound WHERE provider_message_id = 'reg-twin') THEN
+      RAISE EXCEPTION 'a reply from an address shared by two customers was attached to one of them';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.notification_events WHERE event_type = 'communication.inbound.review' AND entity_id = (SELECT id FROM public.communication_inbound WHERE provider_message_id = 'reg-twin')) THEN
+      RAISE EXCEPTION 'ambiguous inbound reply did not raise a staff review alert';
+    END IF;
+    PERFORM public.record_inbound_communication_worker('brevo_inbound','email','Reg-Solo@Example.org', NULL, 'Hi', 'Unique reply.', 'reg-solo', NULL, NULL, '{}'::jsonb);
+    IF (SELECT match_status <> 'matched' OR conversation_thread_id IS NULL OR customer_id IS DISTINCT FROM (SELECT id FROM public.customers WHERE email = 'reg-solo@example.org') FROM public.communication_inbound WHERE provider_message_id = 'reg-solo') THEN
+      RAISE EXCEPTION 'a reply from a unique customer address was not matched and threaded';
+    END IF;
+    -- A provider retry of the same message creates no second timeline entry.
+    PERFORM public.record_inbound_communication_worker('brevo_inbound','email','reg-solo@example.org', NULL, 'Hi', 'Unique reply.', 'reg-solo', NULL, NULL, '{}'::jsonb);
+    IF (SELECT count(*) FROM public.customer_communications WHERE external_reference = 'reg-solo') <> 1 THEN
+      RAISE EXCEPTION 'a provider retry duplicated the customer timeline entry';
+    END IF;
 
     RAISE EXCEPTION 'regression rollback' USING ERRCODE = 'P0099';
   EXCEPTION WHEN SQLSTATE 'P0099' THEN

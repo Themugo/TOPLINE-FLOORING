@@ -17,12 +17,17 @@ const check = (ok, label) => {
 };
 
 check(Boolean(authMigrationName), 'Migration exists to make customer auth trigger order deterministic');
-check(/DROP TRIGGER IF EXISTS on_auth_user_customer_portal ON auth\.users/.test(migration),
-  'Old portal-link trigger is removed');
-check(/CREATE TRIGGER on_auth_user_z_customer_portal\s+AFTER INSERT OR UPDATE OF email_confirmed_at ON auth\.users/.test(migration),
-  'Portal-link trigger runs after registration trigger on INSERT');
-check(/on_auth_user_customer_registration/.test(migration) && /on_auth_user_z_customer_portal/.test(migration),
-  'Trigger ordering is explicit and documented');
+// Supabase no longer lets migrations change triggers on auth.users (42501 "must be owner of relation users"),
+// so the ordering fix lives in Topline's own functions (2026-12-08): both trigger functions share one linker.
+check(!/\b(CREATE|DROP)\s+TRIGGER\b[^;]*ON\s+auth\.users/i.test(migration),
+  'Fix performs no auth.users trigger DDL (not permitted on Supabase)');
+check(/CREATE OR REPLACE FUNCTION public\.link_customer_portal_identity\(/.test(migration) &&
+  /FUNCTION public\.link_customer_portal_user\(\)[\s\S]*?PERFORM public\.link_customer_portal_identity\(NEW\.id, NEW\.email, NEW\.email_confirmed_at\)/.test(migration),
+  'Portal trigger function uses the shared linker');
+check(/FUNCTION public\.prepare_customer_registration\(\)[\s\S]*?INSERT INTO public\.customers[\s\S]*?PERFORM public\.link_customer_portal_identity\(NEW\.id, NEW\.email, NEW\.email_confirmed_at\)/.test(migration),
+  'Registration links an auto-confirmed signup right after creating the customer, whatever the trigger order');
+check(/REVOKE ALL ON FUNCTION public\.link_customer_portal_identity\(uuid, text, timestamptz\) FROM PUBLIC, anon, authenticated/.test(migration),
+  'Shared linker is not callable from the browser');
 check(/const latestDashboardRequest = useRef\(0\)/.test(portal) &&
   /const requestId = \+\+latestDashboardRequest\.current/.test(portal) &&
   /if \(!isCurrentRequest\(\)\) return/.test(portal),
@@ -54,4 +59,4 @@ if (failures.length) {
   for (const failure of failures) console.error(`FAIL ${failure}`);
   process.exit(1);
 }
-console.log(`Customer registration and account-access hardening: ${passed}/15 passed.`);
+console.log(`Customer registration and account-access hardening: ${passed}/${passed + failures.length} passed.`);

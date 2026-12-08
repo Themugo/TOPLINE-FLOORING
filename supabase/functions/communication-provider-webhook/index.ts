@@ -48,6 +48,12 @@ async function handle(body: Record<string, any>): Promise<Response> { // deno-li
       const sender = attrs.WHATSAPP || attrs.SMS || attrs.email || visitor.displayedName || "unknown";
       const message = String(m.text || "").trim();
       if (!message) continue;
+      // The provider message ID is the idempotency key the inbound worker requires. Skip (and log) a message
+      // without one instead of failing: a 500 makes Brevo retry the whole batch indefinitely and blocks the rest.
+      if (!m.id) {
+        console.warn("communication-provider-webhook: skipped Brevo Conversations message without an id");
+        continue;
+      }
       const { error } = await admin.rpc("record_inbound_communication_worker", {
         p_provider: "brevo_conversations",
         p_channel: channel,
@@ -55,7 +61,7 @@ async function handle(body: Record<string, any>): Promise<Response> { // deno-li
         p_recipient: null,
         p_subject: m.subject || null,
         p_message: message,
-        p_provider_message_id: m.id ? String(m.id) : null,
+        p_provider_message_id: String(m.id),
         p_conversation_id: body.conversationId ? String(body.conversationId) : null,
         p_media_url: m.file?.link || null,
         p_payload: m,

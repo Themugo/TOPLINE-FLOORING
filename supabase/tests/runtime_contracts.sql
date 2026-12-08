@@ -120,7 +120,7 @@ BEGIN
   PERFORM public.record_communication_delivery_attempt_worker(v_outbox, 1, 'brevo', 'email', gen_random_uuid(), 'accepted', 201, 'rt-msg-' || v_user, NULL, '{}'::jsonb);
   PERFORM public.complete_communication_delivery_worker(v_outbox, 'brevo', 'rt-msg-' || v_user);
   PERFORM public.record_provider_delivery_event_worker('brevo', 'email', 'delivered', 'rt-msg-' || v_user, 'rt-msg-' || v_user, NULL, '{}'::jsonb);
-  PERFORM public.record_inbound_communication_worker('brevo_inbound', 'email', 'runtime-contract-' || v_cust || '@test.invalid', NULL, 'Re: runtime', 'reply', NULL, NULL, NULL, '{}'::jsonb);
+  PERFORM public.record_inbound_communication_worker('brevo_inbound', 'email', 'runtime-contract-' || v_cust || '@test.invalid', NULL, 'Re: runtime', 'reply', 'runtime-contract-inbound-' || v_cust, NULL, NULL, '{}'::jsonb);  -- a stable provider message ID is mandatory (Phase 18)
   RESET ROLE;
   SELECT status INTO v_status FROM public.communication_outbox WHERE id = v_outbox;
   IF v_status <> 'sent' THEN RAISE EXCEPTION 'completed message must be sent, got %', v_status; END IF;

@@ -4,7 +4,7 @@ const root = process.cwd();
 const pkg = JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
 const ci = fs.readFileSync(path.join(root,'.github','workflows','ci.yml'),'utf8');
 const runner = fs.readFileSync(path.join(root,'scripts','run-g08-security-uat.mjs'),'utf8');
-const sql = fs.readFileSync(path.join(root,'supabase','tests','g08_role_isolation_live.sql'),'utf8');
+const sql = fs.readFileSync(path.join(root,'supabase','uat','g08_role_isolation_live.sql'),'utf8');
 const runbook = fs.readFileSync(path.join(root,'docs','G-08-SECURITY-CERTIFICATION-UAT-RUNBOOK.md'),'utf8');
 const checks = [
  ['package static verifier command', pkg.scripts['verify:g08-security-certification'] === 'node scripts/verify-g08-security-certification.mjs'],

@@ -1,5 +1,9 @@
 import { useEffect } from 'react';
 import { useCMS } from '@/context/CMSContext';
+import { TOPLINE_COMPANY } from '@/lib/company-defaults';
+
+/** Built-in 1200x630 social share card (public/opengraph.jpg). Also set statically in index.html for crawlers that do not run JavaScript. */
+const DEFAULT_SHARE_IMAGE = '/opengraph.jpg';
 
 const SEO_KEYS = [
   'description', 'keywords', 'author', 'robots',
@@ -124,7 +128,7 @@ export function useSeoMeta(
     const contact = cms.website_settings.contact;
     const social = cms.website_settings.social;
 
-    const companyName = siteInfo.name || company.name || 'Specialized Flooring & Waterproofing';
+    const companyName = siteInfo.name || company.name || TOPLINE_COMPANY.name;
     const siteUrl = siteInfo.url || (typeof window !== 'undefined' ? window.location.origin : '');
     const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
     const currentFullUrl = `${siteUrl}${currentPath}`;
@@ -144,7 +148,8 @@ export function useSeoMeta(
 
     const pageDescription = pageSeo?.meta_description || options?.description || siteInfo.description || seoGroup.global_default?.default_description || 'Professional heavy-duty flooring applications and waterproofing membranes.';
 
-    const pageImage = pageSeo?.og_image || options?.image || seoGroup.global_default?.default_og_image || siteInfo.logo_url;
+    // Default to the 1200x630 share card: a square logo is cropped badly by WhatsApp/Facebook large-image previews.
+    const pageImage = pageSeo?.og_image || options?.image || seoGroup.global_default?.default_og_image || DEFAULT_SHARE_IMAGE;
     const fullImageUrl = pageImage ? (pageImage.startsWith('http') ? pageImage : `${siteUrl}${pageImage}`) : undefined;
 
     const canonicalUrl = pageSeo?.canonical_url || options?.canonicalUrl || currentFullUrl;

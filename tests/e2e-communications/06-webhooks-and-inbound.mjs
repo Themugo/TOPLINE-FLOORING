@@ -52,6 +52,11 @@ const inb = rows(`SELECT sender, subject, message FROM public.communication_inbo
 record('IN-02', 'G', 'Inbound customer email is recorded for staff', 'e2e-real-function', r.status === 200 && inb?.[2] === 'Please call me about flooring.', JSON.stringify(inb));
 r = await post(IN, { items: [{ From: { Email: 'big@example.org' }, Subject: 'x', TextBody: 'y'.repeat(3_000_000), MessageId: '<big-1@mail>' }] }, 'e2e-inbound-secret');
 const bl = rows(`SELECT length(message) FROM public.communication_inbound WHERE sender='big@example.org'`)[0];
-record('IN-03', 'G', 'A 3 MB inbound email is accepted but stored bounded (<= 20,000 chars)', 'e2e-real-function', r.status === 200 && Number(bl?.[0]) <= 20000, `http ${r.status}, stored length ${bl?.[0]}`);
+// Phase 18: the function refuses bodies over 256 KiB (413) before parsing; anything that does get stored is bounded.
+record('IN-03', 'G', 'A 3 MB inbound email is refused (413) or stored bounded (<= 20,000 chars)', 'e2e-real-function', r.status === 413 ? !bl : (r.status === 200 && Number(bl?.[0]) <= 20000), `http ${r.status}, stored length ${bl?.[0]}`);
 r = await post(IN, { items: [{ From: { Email: 'empty@example.org' }, TextBody: '' }] }, 'e2e-inbound-secret');
 record('IN-04', 'G', 'Inbound email without a body is rejected (400)', 'e2e-real-function', r.status === 400, r.status);
+// Brevo's documented inbound payload: addresses are { Name, Address } and HTML-only mail has RawTextBody null.
+r = await post(IN, { items: [{ MessageId: '<brevo-fmt-1@mail>', From: { Name: 'Real Format', Address: 'real.format@example.org' }, To: [{ Name: 'Topline', Address: 'info@topline.example' }], Subject: 'Brevo format', RawTextBody: null, ExtractedMarkdownMessage: 'Sent from an HTML-only mail client.' }] }, 'e2e-inbound-secret');
+const real = rows(`SELECT sender, recipient, message FROM public.communication_inbound WHERE provider_message_id='<brevo-fmt-1@mail>'`)[0];
+record('IN-05', 'G', "Brevo's real inbound format records the sender address (never \"[object Object]\") and HTML-only bodies", 'e2e-real-function', r.status === 200 && real?.[0] === 'real.format@example.org' && real?.[1] === 'info@topline.example' && real?.[2] === 'Sent from an HTML-only mail client.', JSON.stringify(real));

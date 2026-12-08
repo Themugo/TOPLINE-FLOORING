@@ -5,8 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { errorMessage } from '@/lib/db';
 import { ImageUpload } from '@/components/ui/image-upload';
-import { MoveToStorageButton } from '@/components/admin/MoveToStorageButton';
-import { DEFAULT_ABOUT_IMAGE, DEFAULT_ABOUT_PAGE, loadAboutPage, type AboutPageSettings } from '@/lib/about-page';
+import { DEFAULT_ABOUT_PAGE, loadAboutPage, type AboutPageSettings } from '@/lib/about-page';
 
 export default function AdminAboutPage() {
   const { toast } = useToast();
@@ -50,8 +49,7 @@ export default function AdminAboutPage() {
         <section className="bg-white rounded-xl border p-5 space-y-4">
           <h2 className="font-semibold">Story & photo</h2>
           <ImageUpload label="Team / company photo (stored in your bucket)" value={form.image_url} onChange={(u) => set('image_url', u)} folder="about" />
-          {!form.image_url && <MoveToStorageButton sourceUrl={DEFAULT_ABOUT_IMAGE} folder="about" onDone={(u) => set('image_url', u)} />}
-          {!form.image_url && <p className="text-xs text-gray-500">The website currently shows the built-in photo. Upload your own or copy it into your storage so it stays under your control.</p>}
+          {!form.image_url && <p className="text-xs text-gray-500">No photo yet: the website shows a plain Topline brand panel. Upload a real team or company photo to replace it.</p>}
           {field('Story heading', 'team_title')}
           {field('Our story / mission', 'mission', true)}
           {field('Vision (optional)', 'vision', true)}

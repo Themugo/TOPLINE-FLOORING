@@ -39,7 +39,8 @@ BEGIN
   UPDATE public.automation_job_settings SET enabled=true WHERE job_key='reconcile_communications';
 
   -- 4. Schedule registration follows the settings.
-  IF private.ensure_automation_schedule() <> 5 OR (SELECT count(*) FROM cron.job WHERE jobname LIKE 'topline-%') <> 5 THEN RAISE EXCEPTION '4a five schedules expected'; END IF;
+  -- six jobs since 20261112090000 added expire_payment_attempts
+  IF private.ensure_automation_schedule() <> 6 OR (SELECT count(*) FROM cron.job WHERE jobname LIKE 'topline-%') <> 6 THEN RAISE EXCEPTION '4a six schedules expected'; END IF;
   UPDATE public.automation_job_settings SET enabled=false WHERE job_key='invoice_reminders';
   PERFORM private.ensure_automation_schedule();
   IF EXISTS (SELECT 1 FROM cron.job WHERE jobname='topline-invoice_reminders') THEN RAISE EXCEPTION '4b paused job must be unscheduled'; END IF;
@@ -48,7 +49,7 @@ BEGIN
   -- 5. Admin RPCs: staff allowed, others denied.
   PERFORM set_config('request.jwt.claim.sub',owner_id::text,true); SET LOCAL ROLE authenticated;
   r := public.get_automation_operations_360(7);
-  IF jsonb_array_length(r->'jobs') <> 5 OR NOT (r->'scheduler'->>'worker_secret_set')::boolean THEN RAISE EXCEPTION '5a automation snapshot wrong: %', r->'scheduler'; END IF;
+  IF jsonb_array_length(r->'jobs') <> 6 OR NOT (r->'scheduler'->>'worker_secret_set')::boolean THEN RAISE EXCEPTION '5a automation snapshot wrong: %', r->'scheduler'; END IF;
   PERFORM public.set_automation_job_enabled('invoice_reminders', false);
   PERFORM public.set_automation_job_enabled('invoice_reminders', true);
   PERFORM public.run_automation_job_now('deliver_communications');

@@ -1,10 +1,14 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { constantTimeEqual } from '../_shared/security.ts';
 
-const supabaseUrl = Deno.env.get('SUPABASE_URL');
-const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-const workerSecret = Deno.env.get('TOPLINE_WORKER_SECRET');
-if (!supabaseUrl || !serviceRoleKey || !workerSecret) throw new Error('Operations scheduler is not configured');
+const supabaseUrlEnv = Deno.env.get('SUPABASE_URL');
+const serviceRoleKeyEnv = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+const workerSecretEnv = Deno.env.get('TOPLINE_WORKER_SECRET');
+if (!supabaseUrlEnv || !serviceRoleKeyEnv || !workerSecretEnv) throw new Error('Operations scheduler is not configured');
+// Narrowed once at module load so every function below sees plain strings.
+const supabaseUrl: string = supabaseUrlEnv;
+const serviceRoleKey: string = serviceRoleKeyEnv;
+const workerSecret: string = workerSecretEnv;
 
 const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
 const jobs = ['deliver_communications','expire_inventory_reservations','reconcile_payment_provider_events','reconcile_communications','invoice_reminders','expire_payment_attempts'] as const;
@@ -12,8 +16,8 @@ type Job = typeof jobs[number];
 
 function authorized(req: Request) {
   const direct = req.headers.get('x-topline-worker-secret');
-  const bearer = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
-  return constantTimeEqual(direct, workerSecret ?? null) || constantTimeEqual(bearer, workerSecret ?? null);
+  const bearer = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ?? null;
+  return constantTimeEqual(direct, workerSecret) || constantTimeEqual(bearer, workerSecret);
 }
 
 async function runJob(job: Job, source: string) {

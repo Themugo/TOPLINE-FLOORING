@@ -1,0 +1,22 @@
+import sys,json,time; sys.path.insert(0,'/tmp/dbtest')
+exec(open('/tmp/dbtest/invoice_pay.py').read().split("print('=== A. Invoice")[0])
+print('=== Customer accepts a quotation in the portal')
+ok,q=call('anon',f"select public.submit_quotation_request('Cust One','cust@example.co.ke','0700111222','Nairobi','Office floor','Epoxy flooring','Office floor {RUN}','1M-2M','Soon')"); QID=q['quotation_id']
+call('authenticated',f"select public.upsert_quotation_item_transaction('{QID}',NULL,'Epoxy coating 100 sqm',100,'sqm',1800,NULL)",sub=OWNER)
+ok,r=call('authenticated',f"select public.transition_quotation_status('{QID}','sent')",sub=OWNER); check('staff sends the quotation', ok, r)
+ok,c=call('authenticated',"select public.claim_customer_portal_access()",sub=CUSTU); print('   portal access ->',str(c)[:120])
+print('   quotation customer link:',q1(f"select coalesce(customer_id::text,'NOT LINKED') from public.quotations where id='{QID}'"))
+ok,e=call('authenticated',f"select public.respond_to_customer_quotation('{QID}','decline',NULL)",sub=CUSTU); check('declining requires a reason', not ok or (isinstance(e,dict) and not e.get('success')), e)
+ok,e=call('authenticated',f"select public.respond_to_customer_quotation('{QID}','accept',NULL)",sub='66666666-6666-6666-6666-666666666666'); check("a stranger cannot accept someone else's quotation", not ok or (isinstance(e,dict) and not e.get('success')), e); print('   stranger ->',str(e)[:120])
+ok,r=call('authenticated',f"select public.respond_to_customer_quotation('{QID}','accept','Please start next month')",sub=CUSTU); print('   accept ->',ok,str(r)[:300])
+check('customer accepts the quotation (status converted, order and project created)', ok and isinstance(r,dict) and r.get('status')=='converted' and r.get('order_id') and r.get('project_id'), r)
+if ok and isinstance(r,dict):
+    OID=r.get('order_id'); check('an order is created from it', bool(OID), r)
+    if OID:
+        row=q1(f"select order_number||'|'||status||'|'||payment_status||'|'||total_amount||'|'||coalesce(delivery_address,'<none>') from public.orders where id='{OID}'"); print('   order:',row)
+        check('the order has an order number', row.split('|')[0].startswith('TOP-'), row)
+        check('order total includes 16% VAT (100 x 1,800 x 1.16 = 208,800)', abs(float(row.split('|')[3])-208800)<1, row)
+        print('   quotation status now:',q1(f"select status from public.quotations where id='{QID}'"))
+ok,r2=call('authenticated',f"select public.respond_to_customer_quotation('{QID}','accept','again')",sub=CUSTU); check('accepting twice does not create a second order', (not ok) and 'no longer open' in str(r2), r2); print('   second accept ->',str(r2)[:160])
+print('   orders for this quotation:',q1(f"select count(*) from public.orders where notes ilike '%{QID}%' or id in (select order_id from public.projects where quotation_id='{QID}')"))
+print(f"\n{sum(1 for _,c in results if c)}/{len(results)}")

@@ -14,7 +14,9 @@ const files = (await readdir(root))
     // Evidence validators require real external artifacts; absence must remain a separate BLOCKED gate,
     // not make the repository's source/static verification suite fail.
     name !== 'verify-g13-inbox-evidence.mjs' &&
-    name !== 'verify-g23-dr-drill-evidence.mjs'
+    name !== 'verify-g23-dr-drill-evidence.mjs' &&
+    // Needs the Deno toolchain; CI installs Deno and runs it as its own step (npm run verify:edge-functions-typecheck).
+    name !== 'verify-edge-functions-typecheck.mjs'
   )
   .sort();
 

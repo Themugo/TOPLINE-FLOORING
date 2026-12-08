@@ -34,7 +34,7 @@ const values={
 };
 for(const k of ['__G11_PROVIDER_TRANSACTION_ID__','__G11_PROVIDER_REFUND_ID__'])if(values[k]&&!/^[A-Za-z0-9._:-]{1,200}$/.test(values[k]))fail(`${k} contains unsupported characters.`);
 if(refundStatus==='successful'&&!values.__G11_PROVIDER_REFUND_ID__)fail('Successful refund requires TOPLINE_G11_PROVIDER_REFUND_ID.');
-let sql=fs.readFileSync(path.join(root,'supabase/tests/g11_finance_ledger_live.sql'),'utf8');
+let sql=fs.readFileSync(path.join(root,'supabase/uat/g11_finance_ledger_live.sql'),'utf8');
 for(const [k,v] of Object.entries(values))sql=sql.replaceAll(k,v);
 if(/__G11_[A-Z0-9_]+__/.test(sql))throw new Error('Unresolved G-11 SQL template token.');
 const dir=path.join(root,'artifacts/g11-finance-uat');fs.mkdirSync(dir,{recursive:true});

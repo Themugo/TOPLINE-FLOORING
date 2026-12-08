@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { useToast } from '@/hooks/use-toast';
 import { useCMS } from '@/context/CMSContext';
 import type { SeoPage } from '@/lib/types';
+import { TOPLINE_COMPANY } from '@/lib/company-defaults';
 
 export default function AdminSeo() {
   return (
@@ -114,6 +115,14 @@ function SeoContent() {
   const updateField = <K extends keyof SeoPage>(field: K, value: SeoPage[K]) => {
     if (!selectedPage) return;
     setSelectedPage({ ...selectedPage, [field]: value });
+  };
+
+  /** The public address a search engine would show when no canonical URL is set. */
+  const previewUrl = (page: SeoPage) => {
+    const base = TOPLINE_COMPANY.url;
+    if (page.page_type === 'home') return `${base}/`;
+    if ((page.page_type === 'product' || page.page_type === 'service') && page.page_id) return `${base}/${page.page_type}/${page.page_id}`;
+    return `${base}/${page.page_type}`;
   };
 
   const getPageDisplayName = (page: SeoPage) => {
@@ -409,7 +418,7 @@ function SeoContent() {
               {selectedPage.meta_title || 'Page Title'}
             </p>
             <p className="text-green-700 text-sm mb-2">
-              {selectedPage.canonical_url || `https://example.com/${selectedPage.page_type}`}
+              {selectedPage.canonical_url || previewUrl(selectedPage)}
             </p>
             <p className="text-gray-600 text-sm">
               {selectedPage.meta_description || 'No description set. Add a meta description to improve click-through rates.'}

@@ -36,7 +36,7 @@ check(vercel.redirects?.some((r) => r.source === '/:path*' && r.destination === 
 check(robots.includes('Disallow: /admin/'), 'robots blocks the admin portal');
 check(robots.includes('Sitemap: https://toplinefloorandwaterproofing.co.ke/sitemap.xml'), 'robots advertises the canonical sitemap');
 check(fs.existsSync(path.join(root, 'public', '.well-known', 'security.txt')), 'security.txt is published under /.well-known/');
-check(security.includes('mailto:toplineflooringandwaterproofin@gmail.com'), 'security.txt uses the real Topline security contact');
+check(security.includes('mailto:toplinefloorandwaterproofing@gmail.com'), 'security.txt uses the real Topline security contact');
 check(security.includes(`Canonical: ${expectedUrl}/.well-known/security.txt`), 'security.txt declares its canonical URL');
 check(read('src/lib/supabase.ts').includes(expectedSupabase), 'frontend Supabase target guard remains pinned to Topline');
 

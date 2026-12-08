@@ -1,50 +1,17 @@
-// Curated library of authentic, high-definition photography URLs for real
-// commercial flooring, epoxy, waterproofing, concrete polishing, joint sealants,
-// and industrial contracting projects.
+// Fallback imagery for records that have no photo yet.
 //
-// All photos are real, high-resolution Unsplash professional shots fitting
-// smoothly across all viewports without placeholder graphics or empty frames.
+// These used to be hot-linked Unsplash stock photos described as "authentic ... real commercial projects".
+// They were not Topline's work: a product without a photo was shown with a random photo of some other floor,
+// and a portfolio project without photos was shown with a stock "industrial" shot, which presents stock imagery
+// as the company's own projects. They also depended on a third-party host staying available.
+//
+// Fallbacks are now local, clearly branded panels. Products say plainly that the photo is coming, so a buyer
+// is never shown a picture of a different product. Upload real photos in the admin to replace them.
 
-export const REAL_IMAGES_EPOXY = [
-  'https://images.unsplash.com/photo-1504307651674-208930a97d63?auto=format&fit=crop&w=1600&q=85',
-  'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1600&q=85',
-  'https://images.unsplash.com/photo-1508873696983-2df515122519?auto=format&fit=crop&w=1600&q=85',
-];
-
-export const REAL_IMAGES_WATERPROOFING = [
-  'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1600&q=85',
-  'https://images.unsplash.com/photo-1628744876497-eb30460be9f6?auto=format&fit=crop&w=1600&q=85',
-  'https://images.unsplash.com/photo-1590402494682-cd3fb53b1f70?auto=format&fit=crop&w=1600&q=85',
-];
-
-export const REAL_IMAGES_CONCRETE = [
-  'https://images.unsplash.com/photo-1503387762-592deb587942?auto=format&fit=crop&w=1600&q=85',
-  'https://images.unsplash.com/photo-1553413077-190083ec01ff?auto=format&fit=crop&w=1600&q=85',
-  'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1600&q=85',
-];
-
-export const REAL_IMAGES_SEALANTS = [
-  'https://images.unsplash.com/photo-1615840728552-7073c8c5d6c5?auto=format&fit=crop&w=1600&q=85',
-  'https://images.unsplash.com/photo-1517581177682-a085bb7ffb15?auto=format&fit=crop&w=1600&q=85',
-];
-
-export const REAL_IMAGES_INDUSTRIAL = [
-  'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1600&q=85',
-  'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1600&q=85',
-  'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1600&q=85',
-];
-
-export const REAL_IMAGES_POOL = [
-  ...REAL_IMAGES_EPOXY,
-  ...REAL_IMAGES_WATERPROOFING,
-  ...REAL_IMAGES_CONCRETE,
-  ...REAL_IMAGES_SEALANTS,
-  ...REAL_IMAGES_INDUSTRIAL,
-];
-
-function slugKey(value?: string | null): string {
-  return (value || '').toLowerCase().trim();
-}
+/** Neutral Topline brand panel (navy, logo, tile texture) for services, projects, hero and about sections. */
+export const BRAND_PLACEHOLDER_IMAGE = '/images/placeholders/brand.svg';
+/** Product tile that states "Product photo coming soon". */
+export const PRODUCT_PLACEHOLDER_IMAGE = '/images/placeholders/product.svg';
 
 /** Check if a string is missing, blank, or a generic placeholder URL */
 export function isPlaceholderUrl(url?: string | null): boolean {
@@ -57,57 +24,33 @@ export function isPlaceholderUrl(url?: string | null): boolean {
   return false;
 }
 
-/** Get pool of real images matching a category or key */
-export function getCategoryRealPool(categoryOrKey?: string | null): string[] {
-  const key = slugKey(categoryOrKey);
-  if (key.includes('waterproof') || key.includes('roof') || key.includes('basement')) {
-    return REAL_IMAGES_WATERPROOFING;
-  }
-  if (key.includes('epoxy') || key.includes('polyurethane') || key.includes('flooring')) {
-    return REAL_IMAGES_EPOXY;
-  }
-  if (key.includes('concrete') || key.includes('polishing') || key.includes('dustproof')) {
-    return REAL_IMAGES_CONCRETE;
-  }
-  if (key.includes('sealant') || key.includes('joint') || key.includes('chemical')) {
-    return REAL_IMAGES_SEALANTS;
-  }
-  if (key.includes('industrial') || key.includes('warehouse') || key.includes('construction')) {
-    return REAL_IMAGES_INDUSTRIAL;
-  }
-  return REAL_IMAGES_POOL;
-}
-
-/** Fetch a random real photo from the curated real image pool */
+/**
+ * Fallback for any record without a photo. The arguments are accepted for compatibility with existing callers;
+ * the result never depends on them because no stock photo is substituted for real work.
+ */
 export function getRandomRealImage(categoryOrKey?: string | null, seed?: string | number): string {
-  const pool = getCategoryRealPool(categoryOrKey);
-  if (!pool || pool.length === 0) return REAL_IMAGES_POOL[0];
-
-  if (seed !== undefined) {
-    const numericHash = String(seed).split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return pool[numericHash % pool.length];
-  }
-
-  const randomIndex = Math.floor(Math.random() * pool.length);
-  return pool[randomIndex];
+  void categoryOrKey; void seed;
+  return BRAND_PLACEHOLDER_IMAGE;
 }
 
-/** Fallback image for a product, returning a real photo from the real pool */
+/** Fallback image for a product without a photo. */
 export function getProductPlaceholder(categorySlugOrName?: string | null): string {
-  return getRandomRealImage(categorySlugOrName);
+  void categorySlugOrName;
+  return PRODUCT_PLACEHOLDER_IMAGE;
 }
 
-/** Fallback image for a service, returning a real photo from the real pool */
+/** Fallback image for a service without a photo. */
 export function getServicePlaceholder(nameOrSlug?: string | null): string {
-  return getRandomRealImage(nameOrSlug);
+  void nameOrSlug;
+  return BRAND_PLACEHOLDER_IMAGE;
 }
 
-/** Fallback image for a project/portfolio entry */
+/** Fallback image for a project/portfolio entry without a photo. */
 export function getProjectPlaceholder(): string {
-  return getRandomRealImage('industrial');
+  return BRAND_PLACEHOLDER_IMAGE;
 }
 
-/** Ensure a URL is a valid real photo; if missing or placeholder, returns a random real photo */
+/** Ensure a URL is a usable photo; if missing or a placeholder, returns the brand panel. */
 export function ensureRealImage(url?: string | null, categoryOrKey?: string | null, seed?: string | number): string {
   if (!isPlaceholderUrl(url)) {
     return url as string;
@@ -115,9 +58,9 @@ export function ensureRealImage(url?: string | null, categoryOrKey?: string | nu
   return getRandomRealImage(categoryOrKey, seed);
 }
 
-/** Generic resolver returning the given URL if valid real image, else a random real image */
+/** Returns the given URL if usable, else the given fallback, else the brand panel. */
 export function withFallback(url: string | null | undefined, fallback?: string): string {
   if (!isPlaceholderUrl(url)) return url as string;
   if (fallback && !isPlaceholderUrl(fallback)) return fallback;
-  return getRandomRealImage();
+  return fallback && fallback.startsWith('/images/placeholders/') ? fallback : getRandomRealImage();
 }

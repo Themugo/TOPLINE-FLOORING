@@ -60,3 +60,8 @@ export function slugify(text: string): string {
     .replace(/--+/g, '-')
     .trim();
 }
+
+/** M-Pesa STK push only accepts whole shillings. Work in cents so 2,720.20 is never mistaken for a whole amount by float error. */
+export function isWholeShillingAmount(amount: number): boolean {
+  return Number.isFinite(amount) && Math.round(amount * 100) % 100 === 0;
+}

@@ -1,0 +1,255 @@
+-- =====================================================================================================
+-- TOPLINE — LIVE DATABASE DIAGNOSTIC (read-only; changes nothing). 2026-12-08
+-- Paste the whole file into Supabase SQL Editor > New query > Run.
+-- Then copy the result table (Results > Copy / Export as CSV) and paste it back to Claude.
+--
+-- For each repository migration since 1 Nov 2026 (including the 3 new ones, expected NOT APPLIED / NO FINGERPRINT) it reports:
+--   recorded   = listed in Supabase's migration history
+--   functions  = live functions matching this migration's version (or a later one) / total it defines
+--   objects    = triggers/policies it creates that exist / total
+--   verdict    = IN EFFECT, PARTIAL, NOT APPLIED, or NO FINGERPRINT (grants/data only)
+-- The first row summarises the whole migration history.
+-- =====================================================================================================
+WITH expected(v, s, n, h) AS (VALUES
+    ('20261102120000','public','apply_customer_payment_provider_event','e711e1df56aec5ceb5545834f6abfb82'),
+    ('20261102180000','public','claim_communication_outbox_worker','8a6f1dce8f0b207ab11be47292f6d54a'),
+    ('20261102190000','public','get_customer_payment_accounts','0c833b38fdd37e16f86468f1666e1d3a'),
+    ('20261103100000','public','claim_customer_portal_access','de18d78115fea9ce21e14a7b3c45fd89'),
+    ('20261103140000','public','respond_to_customer_quotation','d1453d46bfc7c9203e06ce2dd3963ed6'),
+    ('20261103141000','public','get_customer_portal_360','540b03e319598e27a495dff2b16dafc5'),
+    ('20261103150000','private','convert_quotation_to_order_core','f463e47952cdb2c309ce8a757550c743'),
+    ('20261103150000','public','respond_to_customer_quotation','840e8e7fec65e1af9df83e336529cbc0'),
+    ('20261103160000','public','queue_quotation_intake_emails','7a41a11d989d107f600ce683961e9d4f'),
+    ('20261103170000','private','topline_site_url','20b28211652d4e1f541c363931d5f32a'),
+    ('20261104100000','private','automation_secret','008fd9aa15739bda6890b0371bc1423d'),
+    ('20261104100000','private','dispatch_automation_job','85bbfcfc2d3f5f5c0693413ecf3d0bf8'),
+    ('20261104100000','private','ensure_automation_schedule','8a141472bbd5622e2115273bec38b9c3'),
+    ('20261104100000','private','manual_payment_instructions_text','89c3b8975d6feacc8774e1f590c04af9'),
+    ('20261104100000','private','queue_customer_email','db83a16fc4c74476517f9a1383ffedf0'),
+    ('20261104100000','private','queue_staff_alert','5f0fd5ab0486bf1a0cd4851c6366f89d'),
+    ('20261104100000','private','staff_alert_recipients','95f12ba675b23b29172a6f074b44d9f3'),
+    ('20261104100000','private','trg_alert_new_order','c6e63c7880194dd67c66b4329e10337a'),
+    ('20261104100000','private','trg_alert_new_service_case','4e24c3dd7f550f21d67b89c71e1d1537'),
+    ('20261104100000','private','trg_alert_quotation_response','32005bd790cc3df208dc4700a6de60d6'),
+    ('20261104100000','private','trg_payment_success_comms','0a409d5bf29e82d0c85a0549a15488ce'),
+    ('20261104100000','public','get_automation_operations_360','20e6c98ba153c2edce1918580b3fe52d'),
+    ('20261104100000','public','queue_customer_notification_for_event','0860093dac6eee798df4affee88051e2'),
+    ('20261104100000','public','queue_invoice_reminders_worker_360','1c983e4ef322ae59ee1f4eae03f41edf'),
+    ('20261104100000','public','reconcile_communications_worker_360','ad2a8caf0f880de1e4e71bed4f2c3003'),
+    ('20261104100000','public','run_automation_job_now','db2102696cab8dfa39fb8e5d8fbafebd'),
+    ('20261104100000','public','set_automation_job_enabled','95f7dbead87e58b214f9df8ff8fe18fe'),
+    ('20261104100000','public','start_automation_job','2c0f67796b4936b40ea3f4229ec259f7'),
+    ('20261104100000','public','sync_automation_schedule','656953c24a50edd5c3d5adbf3003e915'),
+    ('20261104110000','public','get_public_payment_accounts','8316ecdf87ad10ed7ab08ddebfa579f9'),
+    ('20261104130000','public','get_automation_dispatch_log','fcfaefeb1f8f7f86b53aca89535315c2'),
+    ('20261104150000','private','protect_owner_profile','27cefb9d31bc5212eb4d655b3ff4041f'),
+    ('20261104150000','private','protect_owner_role','696484d7d4e4a7d88116d6049ff4eff4'),
+    ('20261104150000','private','staff_has_role','f9a5ba0f4922af1d0aa0ba10281b2cfb'),
+    ('20261104150000','public','accept_staff_invitation','69753c0736a884d6a7c971bb69641143'),
+    ('20261104150000','public','change_staff_status','72213dc1ad1bcca12eb5f0727f9db60d'),
+    ('20261104150000','public','get_identity_access_360','7ed5e44640ab5f94150897043a31b319'),
+    ('20261104150000','public','get_staff_invitations','87bf2c0d7dc0a58e6b2c794d21fc87a2'),
+    ('20261104150000','public','get_staff_role_catalog','ad1d08a1778c75bf68ead9b45ca05f13'),
+    ('20261104150000','public','invite_staff','ff8dedce983d0993d821eb86fd1fca02'),
+    ('20261104150000','public','revoke_staff_invitation','bcc342eb05a55cd96aa33f26224e06fb'),
+    ('20261104150000','public','revoke_staff_role','f26a4169b35d743d0602efa309d6a32f'),
+    ('20261104150000','public','update_staff_member','bf56f19fecbf8565e0fadcb8a6dd9a57'),
+    ('20261104160000','private','order_breakdown_text','78301499ec34a61624bdbbb623bc07a1'),
+    ('20261104160000','private','tax_pin_footer','23c04535ca7e158e896262e50da3102b'),
+    ('20261104160000','private','tax_settings','4f8583b2c4291367bf2e04b41c887c88'),
+    ('20261104160000','private','trg_payment_success_comms','cf8643cb6cf24bd3a0134335d52805ab'),
+    ('20261104160000','public','queue_customer_notification_for_event','85db0c58cbbfc87ec88b3d5febed19c8'),
+    ('20261104170000','private','queue_payment_receipt','f2af7440b316b6e1e7bae7126d6a9d6b'),
+    ('20261104170000','private','trg_payment_success_comms','e92f7cdd8d1d6638d63f9e40f5df8f19'),
+    ('20261104170000','public','confirm_manual_order_payment','b78eb3827d4f1a9c4ecfe428d5b6221e'),
+    ('20261104170000','public','queue_customer_notification_for_event','85db0c58cbbfc87ec88b3d5febed19c8'),
+    ('20261104170000','public','resend_payment_receipt','2dd52926371e73e84571f4beafb99750'),
+    ('20261106130000','public','add_purchase_order_item','034e389a493e8f7a4345a533848c8387'),
+    ('20261106130000','public','adjust_product_stock','7fde6eb2f2cecd6af7cf50d47927cf98'),
+    ('20261106130000','public','prevent_product_variant_delete_with_history','3434b8a79b44f536fe75fe94360ce2c0'),
+    ('20261106130000','public','prevent_warehouse_delete_with_stock','ade9fdbb51115366a3f68cafac650d71'),
+    ('20261106130000','public','receive_purchase_order_item','52f952de7219c54492b7b0dd9cab69ee'),
+    ('20261106130000','public','record_order_payment_transaction','2f318cbe1707a1d68530c29b1f263484'),
+    ('20261106130000','public','remove_purchase_order_item','ff8e7ee42190843ec306b266be4a7155'),
+    ('20261106130000','public','set_product_variant_stock','ae28f2e4892aba72abb757a43a9b2c4d'),
+    ('20261106130000','public','set_warehouse_stock','b6f1154a802256c727c0551ac1796b99'),
+    ('20261106130000','public','sync_product_low_stock_alert','c3b18af1e5d86e0cce77d07d45c0e8c0'),
+    ('20261106130000','public','sync_variant_low_stock_alert','48760102231099a9a767c44f021eb985'),
+    ('20261106130000','public','transfer_stock','14a85b7bbd35d97b1b4d80ddbfbf4060'),
+    ('20261106130000','public','transition_purchase_order_lifecycle','05139a756e062d783fe931740a7f9ba3'),
+    ('20261106140000','public','enforce_order_item_variant_integrity','b37ea07e151bccd4d2343bd082ac3f6c'),
+    ('20261107100000','public','complete_order_refund','56c6ebbd90357ccac3c2399d88c301ee'),
+    ('20261107100000','public','create_order_refund_request','f1f273f7319c7ed17c12d95089bc5072'),
+    ('20261107100000','public','update_order_status_transaction','4c280d36462229b1304878a412d936df'),
+    ('20261107110000','public','create_payment_attempt_atomic_360','1b62230433f4a08447bd4b1007dd187f'),
+    ('20261107120000','public','complete_order_refund','131966b60f98a6ee4bc0efb9d15176d8'),
+    ('20261107120000','public','reconcile_finance_control_360','2cbad6f504dcedd2b38da1ee50d6d7bf'),
+    ('20261107120100','public','convert_quotation_to_order','f60f9242a39a6401d913c7f24012829b'),
+    ('20261107130000','private','customer_owns_project','a324ede753d09745775d08b1166bbc3a'),
+    ('20261107130000','public','get_customer_project_documents','a37d7af6af03980b0620ac28f81a3145'),
+    ('20261107140000','public','record_sms_delivery_report','1ae3fb5559630ad4665e2e06b09f458c'),
+    ('20261107150000','public','get_finance_operations_360','07e1b20d16d1873f87542c330aaad7a4'),
+    ('20261107150000','public','refresh_invoice_lifecycle_statuses','47a3ea82e511e4a0eb175aeea465a341'),
+    ('20261107150000','public','transition_invoice_lifecycle','0191c4bbd6f95c83d1ce93fbf2d6f84c'),
+    ('20261107160000','public','get_inventory_procurement_operations_360','7cb030413549196b0e892096a7133561'),
+    ('20261107160000','public','reconcile_inventory_procurement','17ba55e5e53848f228e516324e35204f'),
+    ('20261107170000','public','get_customer_portal_360','442a9fa2dc5a5469c460f71fab5be195'),
+    ('20261107180000','public','create_operational_data_export','3baad30a9b2dc80575bb0a789493ded3'),
+    ('20261107190000','public','create_site_visit','949ba9fed569b8836704b34a719c5b37'),
+    ('20261107190000','public','update_site_visit_status','efcccd6e236c6a4755ce848784852b9b'),
+    ('20261107200000','public','record_inbound_communication_worker','33e8ea562b0a590743a21102c3fca458'),
+    ('20261107210000','public','emit_customer_journey_event','75781065148d576fa94d6e944c6bb5bf'),
+    ('20261107210000','public','get_order_communication_delivery_360','b790404a2e7e2891d4bcb0d80627bd61'),
+    ('20261107210000','public','queue_customer_notification_for_event','f6a83e78a052b319f718e3f72d04dde3'),
+    ('20261107220000','public','complete_data_subject_request','0ba93404302220794070d9ca9b2a39b2'),
+    ('20261107220000','public','record_access_review','2a43b51baba4f58547b089b14b2c9b3c'),
+    ('20261107230000','public','create_hse_site_event_360','0009d3e7fd1d56784447ee65f2789331'),
+    ('20261107230000','public','update_hse_corrective_action_360','fb2fa1de33bc19f3c153e2f51f51ddcf'),
+    ('20261107230000','public','update_hse_event_360','7199664b7fbb88eefb1afce53ead5a5c'),
+    ('20261107240000','public','complete_data_subject_request','203b9552380c03c2ba4b8faaa09e8a07'),
+    ('20261107240000','public','get_data_governance_360','ed1218a2fe48733887fe6fa9d280dfa2'),
+    ('20261107240000','public','verify_data_subject_request','cd23da27ee23aa7517a1d7fcdb851162'),
+    ('20261110130000','public','create_hse_corrective_action_360','da795650744f8575baedbbc52604cfc5'),
+    ('20261110130000','public','create_hse_site_control_360','e4b26a9fc8ea292b03edfd837d9099b5'),
+    ('20261110130000','public','update_hse_corrective_action_360','f1cdad21a80af3c97f714891151aad25'),
+    ('20261110130000','public','update_hse_event_360','899657abc14d9d86781b225156444fd5'),
+    ('20261110140000','public','create_hse_corrective_action_360','c4456e3331ad8377fb4014237e3c434d'),
+    ('20261110140000','public','create_hse_site_control_360','b36a797cdba9aeec048eb7550f20b120'),
+    ('20261110140000','public','get_hse_site_compliance_360','7ba48028a6880d8aefb6c35cd87af131'),
+    ('20261112090000','public','expire_stale_payment_attempts_360','29ba06067aca8ce8fd176b0a3b155c48'),
+    ('20261112090000','public','start_automation_job','3686c3c8a5b9dd906a112d2abf1d16d7'),
+    ('20261114100000','public','update_order_delivery_address','8bd493b86f0b88eb86227941a03d3242'),
+    ('20261114110000','public','reconcile_order_payment_totals','e2dbabafc6c5c53cc03c7421720b912c'),
+    ('20261116100000','public','emit_refund_paid_notification','bad7071c0da2f31757145d61baa41c72'),
+    ('20261118100000','public','ensure_order_number','abbc40d0b2ace6661f3cc3437a49380c'),
+    ('20261120100000','public','emit_delivery_notification','a774f000aedb69a3e9892e8bce556087'),
+    ('20261124100000','public','expire_inventory_reservations','090a3139ec0fb5a80fb23e9ca83224cf'),
+    ('20261207090000','public','record_inbound_communication_worker','54e395e664a817983e38f472c4432ef4')
+), objs(v, kind, name) AS (VALUES
+    ('20261102190000','trigger','trg_business_payment_accounts_updated_at'),
+    ('20261102190000','trigger','trg_topline_audit_business_payment_accounts'),
+    ('20261102190000','policy','rbac_business_payment_accounts_delete'),
+    ('20261102190000','policy','rbac_business_payment_accounts_insert'),
+    ('20261102190000','policy','rbac_business_payment_accounts_select'),
+    ('20261102190000','policy','rbac_business_payment_accounts_update'),
+    ('20261103120000','policy','rbac_staff_read_all_site_settings'),
+    ('20261104100000','trigger','trg_alert_new_order'),
+    ('20261104100000','trigger','trg_alert_new_service_case'),
+    ('20261104100000','trigger','trg_alert_quotation_response'),
+    ('20261104100000','trigger','trg_payment_success_comms'),
+    ('20261104150000','trigger','trg_protect_owner_profile'),
+    ('20261104150000','trigger','trg_protect_owner_role'),
+    ('20261104160000','policy','site_settings_public_read'),
+    ('20261104180000','policy','site_settings_public_read'),
+    ('20261106120000','trigger','on_auth_user_z_customer_portal'),
+    ('20261106130000','trigger','trg_prevent_product_variant_delete_with_history'),
+    ('20261106130000','trigger','trg_prevent_warehouse_delete_with_stock'),
+    ('20261106130000','trigger','trg_sync_product_low_stock_alert'),
+    ('20261106130000','trigger','trg_sync_variant_low_stock_alert'),
+    ('20261106140000','trigger','order_items_variant_integrity'),
+    ('20261107130000','policy','project_documents_customer_select'),
+    ('20261107160000','policy','procurement_events_read'),
+    ('20261107180000','policy','data_export_events_staff_read'),
+    ('20261114120000','policy','site_settings_public_read'),
+    ('20261116100000','trigger','refund_paid_customer_notification'),
+    ('20261118100000','trigger','trg_orders_ensure_order_number')
+), repo(v, name) AS (VALUES
+    ('20261102120000','order_payment_recovery_hardening'),
+    ('20261102150000','portfolio_client_consent_and_review_privacy'),
+    ('20261102180000','channel_gated_outbox_claim'),
+    ('20261102190000','business_payment_accounts'),
+    ('20261103100000','payment_settings_permissions_and_portal_claim'),
+    ('20261103120000','staff_read_site_settings_and_product_children'),
+    ('20261103140000','customer_quotation_response'),
+    ('20261103141000','customer_portal_hide_drafts'),
+    ('20261103150000','customer_quotation_accept_creates_order'),
+    ('20261103160000','enquiry_alert_site_settings_fallback'),
+    ('20261103170000','new_domain_defaults'),
+    ('20261104100000','automation_scheduler_and_comms_gaps'),
+    ('20261104110000','manual_payment_gateway_default'),
+    ('20261104120000','site_control_gateway_read_grant'),
+    ('20261104130000','automation_dispatch_diagnostics'),
+    ('20261104140000','manual_payment_always_available'),
+    ('20261104150000','staff_registration_and_owner_protection'),
+    ('20261104160000','tax_settings_and_receipt_breakdown'),
+    ('20261104170000','manual_payment_confirmation_and_receipts'),
+    ('20261104180000','about_page_public_setting'),
+    ('20261106120000','customer_auth_trigger_order_hardening'),
+    ('20261106130000','inventory_stock_adjustment_hardening'),
+    ('20261106140000','cart_checkout_variant_integrity'),
+    ('20261107100000','order_fulfillment_finance_integrity'),
+    ('20261107110000','payment_initiation_atomic_reservation'),
+    ('20261107120000','finance_refund_reconciliation_hardening'),
+    ('20261107120100','phase_16_quotation_order_project_integrity'),
+    ('20261107130000','customer_document_access_hardening'),
+    ('20261107140000','communications_delivery_callback_hardening'),
+    ('20261107150000','finance_invoice_lifecycle_hardening'),
+    ('20261107160000','phase11_inventory_procurement_access_and_snapshot_hardening'),
+    ('20261107170000','customer_portal_identity_data_minimization'),
+    ('20261107180000','phase13_export_integrity_and_audit_access_hardening'),
+    ('20261107190000','phase_17_site_visit_execution_integrity'),
+    ('20261107200000','phase_18_inbound_provider_identity_hardening'),
+    ('20261107210000','phase_19_order_confirmation_delivery_reliability'),
+    ('20261107220000','g18_data_governance_privacy_evidence_hardening'),
+    ('20261107230000','g19_hse_site_safety_integrity'),
+    ('20261107240000','g20_data_subject_identity_verification'),
+    ('20261110130000','g19_hse_transition_and_independent_verification'),
+    ('20261110140000','g19_hse_dashboard_evidence_and_owner_validation'),
+    ('20261112090000','payment_attempt_expiry_scheduler'),
+    ('20261114100000','staff_update_order_delivery_address'),
+    ('20261114110000','reconcile_order_payment_totals_partial_refund'),
+    ('20261114120000','public_site_settings_allowlist'),
+    ('20261116100000','refund_paid_customer_notification'),
+    ('20261118100000','orders_always_get_an_order_number'),
+    ('20261120100000','customer_delivery_emails_plain_language'),
+    ('20261124100000','keep_stock_while_payment_in_progress'),
+    ('20261207090000','inbound_worker_restore_matching_and_size_bounds'),
+    ('20261207091000','browser_role_privilege_drift_hardening'),
+    ('20261208090000','company_contact_email_update')
+), live AS (
+  SELECT ns.nspname AS s, p.proname AS n,
+         md5(string_agg(p.prosrc, '|' ORDER BY p.oid::regprocedure::text)) AS h
+  FROM pg_proc p JOIN pg_namespace ns ON ns.oid = p.pronamespace
+  WHERE ns.nspname IN ('public', 'private')
+  GROUP BY 1, 2
+), hist AS (
+  SELECT version::text AS v FROM supabase_migrations.schema_migrations
+), fn AS (
+  SELECT e.v,
+         CASE WHEN l.h IS NULL THEN 'missing'
+              WHEN l.h = e.h THEN 'this'
+              WHEN EXISTS (SELECT 1 FROM expected e2 WHERE e2.s = e.s AND e2.n = e.n AND e2.v > e.v AND e2.h = l.h) THEN 'later'
+              ELSE 'differs' END AS st,
+         e.s || '.' || e.n AS fname
+  FROM expected e LEFT JOIN live l ON l.s = e.s AND l.n = e.n
+), ob AS (
+  SELECT o.v, o.kind || ' ' || o.name AS oname,
+         CASE o.kind WHEN 'trigger' THEN EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgname = o.name AND NOT t.tgisinternal)
+                     ELSE EXISTS (SELECT 1 FROM pg_policies pp WHERE pp.policyname = o.name
+                                  -- 20261114120000 replaces an existing policy: require its widened allow-list.
+                                  AND (o.v <> '20261114120000' OR coalesce(pp.qual, '') LIKE '%site_info%')) END AS ok
+  FROM objs o
+), per AS (
+  SELECT r.v, r.name,
+         EXISTS (SELECT 1 FROM hist h WHERE h.v = r.v) AS recorded,
+         (SELECT count(*) FROM fn WHERE fn.v = r.v AND fn.st IN ('this', 'later')) AS fn_ok,
+         (SELECT count(*) FROM fn WHERE fn.v = r.v) AS fn_total,
+         (SELECT count(*) FROM ob WHERE ob.v = r.v AND ob.ok) AS ob_ok,
+         (SELECT count(*) FROM ob WHERE ob.v = r.v) AS ob_total,
+         (SELECT string_agg(fname || ':' || st, ', ') FROM fn WHERE fn.v = r.v AND fn.st NOT IN ('this', 'later')) AS fn_problems,
+         (SELECT string_agg(oname, ', ') FROM ob WHERE ob.v = r.v AND NOT ob.ok) AS ob_missing
+  FROM repo r
+)
+SELECT '0-HISTORY' AS migration,
+       'recorded: ' || (SELECT count(*) FROM hist) || ', latest: ' || coalesce((SELECT max(v) FROM hist), 'none')
+         || ', recorded since 1 Nov not in repo: ' || coalesce((SELECT string_agg(v, ' ' ORDER BY v) FROM hist WHERE v >= '20261101' AND v NOT IN (SELECT v FROM repo)), 'none') AS name,
+       NULL AS recorded, NULL AS functions, NULL AS objects, NULL AS verdict, NULL AS details
+UNION ALL
+SELECT v, name, recorded::text, fn_ok || '/' || fn_total, ob_ok || '/' || ob_total,
+       CASE WHEN fn_total + ob_total = 0 THEN 'NO FINGERPRINT'
+            WHEN fn_ok = fn_total AND ob_ok = ob_total THEN 'IN EFFECT'
+            WHEN fn_ok + ob_ok = 0 THEN 'NOT APPLIED'
+            ELSE 'PARTIAL' END,
+       nullif(concat_ws(' | ', fn_problems, ob_missing), '')
+FROM per
+ORDER BY 1;

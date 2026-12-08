@@ -44,7 +44,7 @@ if (values.__G08_CUSTOMER_A_AUTH_ID__ === values.__G08_CUSTOMER_B_AUTH_ID__) fai
 if (!/^[A-Za-z0-9/_-]{1,500}$/.test(values.__G08_PRIVATE_OBJECT__) || values.__G08_PRIVATE_OBJECT__.includes('..')) fail('Private object path contains unsupported characters.');
 if (!values.__G08_PRIVATE_OBJECT__.startsWith(`${customerBCustomerId}/`)) fail('Private object path must begin with Customer B customer-record UUID followed by /.');
 
-const templatePath = path.join(root, 'supabase', 'tests', 'g08_role_isolation_live.sql');
+const templatePath = path.join(root, 'supabase', 'uat', 'g08_role_isolation_live.sql');
 let sql = fs.readFileSync(templatePath, 'utf8');
 for (const [token, value] of Object.entries(values)) sql = sql.replaceAll(token, value);
 if (/__G08_[A-Z0-9_]+__/.test(sql)) throw new Error('Unresolved G-08 SQL template token.');

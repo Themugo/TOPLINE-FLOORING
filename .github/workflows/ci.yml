@@ -51,6 +51,14 @@ jobs:
       - name: Vercel deployment contract
         run: npm run verify:vercel
 
+      - name: Setup Deno for edge function type checking
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Edge function type check (deploy bundles without type checking)
+        run: npm run verify:edge-functions-typecheck
+
       - name: Vercel/CLI production contract and edge function deploy configuration
         run: |
           npm run verify:vercel-production-contract
@@ -70,7 +78,7 @@ jobs:
           # This opt-in is scoped to the disposable GitHub Actions Supabase stack only.
           # The validator uses --local for every database operation and never links/pushes.
           TOPLINE_ALLOW_LOCAL_DB_RESET: 'true'
-          TOPLINE_EXPECTED_MIGRATION_COUNT: '175'
+          TOPLINE_EXPECTED_MIGRATION_COUNT: '179'
         run: npm run validate:local-db
 
       - name: Upload disposable database replay evidence

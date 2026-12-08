@@ -1,0 +1,37 @@
+import sys,json,time; sys.path.insert(0,'/tmp/dbtest')
+from h import *
+def q1(sql):
+    rc,out,err=run(sql); l=last(out); return l[-1] if l else None
+def call(role,sql,sub=None):
+    rc,out,err=run(sql,role=role,sub=sub)
+    if rc!=0: return False,(err.split('\n')[0].replace('ERROR:  ','') if err else out)
+    l=last(out)
+    try: return True,json.loads(l[-1])
+    except Exception: return True,(l[-1] if l else None)
+RUN=str(int(time.time())%1000000)
+run(f"insert into public.products(name,slug,price,stock_quantity,in_stock,is_active,status) values ('Reserved Item {RUN}','reserved-item-{RUN}',800,3,true,true,'active')")
+PID=q1(f"select id from public.products where slug='reserved-item-{RUN}'")
+items=json.dumps([{"product_id":PID,"quantity":3}])
+print('=== Unpaid order holds stock, then releases it')
+ok,r=call('anon',f"select public.create_secure_customer_order('Slow Payer','slow{RUN}@example.co.ke','07{30000000+int(RUN)%9000000}','{items}'::jsonb,'',NULL,NULL,'Nairobi','mpesa','ex-{RUN}')")
+check('order placed for all 3 units', ok and r.get('success'), r); ORDER=r['order_id']
+items2=json.dumps([{"product_id":PID,"quantity":1}])
+ok,r2=call('anon',f"select public.create_secure_customer_order('Next Buyer','next{RUN}@example.co.ke','07{40000000+int(RUN)%9000000}','{items2}'::jsonb,'',NULL,NULL,'Nairobi','mpesa','ex2-{RUN}')")
+check('while reserved, another customer cannot buy it', (not ok) or not r2.get('success'), r2)
+print('   reservation expiry window:',q1(f"select expires_at - created_at from public.inventory_reservations where order_id='{ORDER}' limit 1"))
+run(f"update public.inventory_reservations set expires_at=now()-interval '1 minute' where order_id='{ORDER}'")
+ok,rel=call('service_role',"select public.expire_inventory_reservations()"); check('expiry job runs as the service role', ok, rel); print('   ->',str(rel)[:200])
+print('   reservation now:',q1(f"select string_agg(status,',') from public.inventory_reservations where order_id='{ORDER}'"),'| order:',q1(f"select status||'/'||payment_status from public.orders where id='{ORDER}'"))
+ok,r3=call('anon',f"select public.create_secure_customer_order('Next Buyer','next{RUN}@example.co.ke','07{40000000+int(RUN)%9000000}','{items2}'::jsonb,'',NULL,NULL,'Nairobi','mpesa','ex3-{RUN}')")
+check('after expiry the stock is available again', ok and r3.get('success'), r3)
+print('=== Customer pays AFTER the reservation expired (slow M-Pesa)')
+ok,a=call('service_role',f"select public.create_payment_attempt_atomic_360('order','{ORDER}','mpesa','mpesa','mpesa',2400,'KES','254711000222','late-{RUN}','{'l'*64}',NULL)"); print('   attempt after expiry ->',ok,str(a)[:200])
+if ok and isinstance(a,dict) and a.get('success'):
+    run(f"update public.payment_transactions set provider_transaction_id='CKO-LATE{RUN}' where id='{a['payment_transaction_id']}'")
+    ok,r=call('service_role',f"select public.apply_customer_payment_provider_event('mpesa','evt-late{RUN}','stk','successful',2400,'KES','{ORDER}',NULL,'CKO-LATE{RUN}','LATE-REF','{{}}'::jsonb)"); print('   payment event ->',str(r)[:300])
+    st=q1(f"select status||'/'||payment_status from public.orders where id='{ORDER}'"); print('   order:',st)
+    stock=q1(f"select stock_quantity from public.products where id='{PID}'"); print('   stock now:',stock)
+    check('money received is never lost: order becomes paid', 'paid' in st, st)
+    check('stock is never driven negative', float(stock)>=0, stock)
+    print('   needs staff review flag:',str(r.get('fulfillment_review_required')) if isinstance(r,dict) else r)
+print(f"\n{sum(1 for _,c in results if c)}/{len(results)}")

@@ -17,7 +17,7 @@ import { getCustomerJourney, type CustomerJourneyEvent } from '@/lib/customer-jo
 import { PaymentAccountsList } from '@/components/payments/PaymentAccountsList';
 import { getCustomerPaymentAccounts, type CustomerPaymentAccount } from '@/lib/payment-accounts';
 import { useSeoMeta } from '@/hooks/use-seo';
-import { telHref } from '@/lib/utils';
+import { telHref, formatKES, isWholeShillingAmount } from '@/lib/utils';
 import { useSiteSettings } from '@/hooks/use-data';
 import { createServiceCase } from '@/lib/service-cases';
 import { submitServiceCaseFeedback } from '@/lib/service-quality-360';
@@ -300,6 +300,14 @@ export default function Portal() {
     const record = selectedRecord?.value;
     if (!data?.customer?.email || !record?.id || !method || !gatewayKey) return;
     const orderPhone = selectedRecord?.type === 'order' ? selectedRecord.value.customer_phone : null;
+    // Invoices carry 16% VAT, which usually produces cents, and M-Pesa only accepts whole shillings. Say so up front instead of
+    // starting a payment that the server is certain to refuse.
+    const amounts = record as { total_amount?: number | string | null; amount_paid?: number | string | null };
+    const due = kind === 'invoice' ? Number(amounts.total_amount || 0) - Number(amounts.amount_paid || 0) : Number(amounts.total_amount || 0);
+    if (method === 'mpesa' && due > 0 && !isWholeShillingAmount(due)) {
+      setPaymentMessage(`M-Pesa can only be used for whole-shilling amounts, and this ${kind} is ${formatKES(due)}. Please choose card or bank transfer, or contact us and we will help.`);
+      return;
+    }
     setPaying(true); setPaymentMessage(null);
     try {
       const r = await initiateCustomerPayment({

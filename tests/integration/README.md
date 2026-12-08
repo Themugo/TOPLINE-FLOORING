@@ -42,6 +42,14 @@ python3 /tmp/dbtest/cardfull.py          # card initiate -> hosted checkout -> s
 python3 /tmp/dbtest/webhooks.py          # email, SMS, delivery-report and WhatsApp inbound webhooks
 python3 /tmp/dbtest/attack.py            # what a visitor / customer / sales user can and cannot do
 python3 /tmp/dbtest/rls_audit.py         # table-by-table visibility matrix per role
+python3 /tmp/dbtest/oversell.py          # simultaneous orders for scarce stock never oversell
+python3 /tmp/dbtest/expiry_fixed.py      # reservations: in-flight payments, bank transfer window, abandoned orders
+python3 /tmp/dbtest/pricing.py           # delivery charges, rounding, tampering, coupon rules and races
+python3 /tmp/dbtest/idem.py              # checkout retries return the same order
+python3 /tmp/dbtest/invoice_pay.py       # invoice payment by M-Pesa through the real functions (incl. the cents limitation)
+python3 /tmp/dbtest/quote_accept.py      # portal customer accepts a quotation -> order + project
+REPO=$PWD python3 /tmp/dbtest/select_sweep.py   # every table query the frontend makes, replayed through PostgREST
+python3 /tmp/dbtest/live_settings.py     # admin saves Site Settings, a visitor reads them (feed anon_rows.json to mergeSiteSettingRows)
 ```
 Scenario scripts print `PASS`/`FAIL` per check. They are written to be re-runnable on the same database (unique keys per run)
 but a clean replay is the reliable baseline. `start_all.sh` shows how the services were started in the sandbox where this

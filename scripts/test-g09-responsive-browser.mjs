@@ -129,7 +129,7 @@ try {
           await new Promise((resolve) => setTimeout(resolve, 120));
           const escaped = !document.getElementById('mobile-menu') && toggle.getAttribute('aria-expanded') === 'false';
           return { available: true, opened, escaped, focusReturned: document.activeElement === toggle };
-        })())`);
+        })()`);
         results.push({ viewport: viewport.name, width: viewport.width, route, interaction: 'mobile-menu-open-escape-focus-return', passed: menuResult.available && menuResult.opened && menuResult.escaped && menuResult.focusReturned, ...menuResult });
       }
       if (route === '/' || route === '/admin/login') {
@@ -140,9 +140,17 @@ try {
   }
 } finally {
   try { ws?.close(); } catch {}
+  // Wait for Chromium to exit before removing its profile: deleting the folder while the browser is
+  // still flushing it raced (ENOTEMPTY) and the cleanup error masked the real certification result.
+  const browserExited = browser.exitCode !== null ? Promise.resolve() : new Promise((done) => browser.once('exit', done));
   browser.kill('SIGTERM');
   preview.kill('SIGTERM');
-  rmSync(profile, { recursive: true, force: true });
+  await Promise.race([browserExited, delay(5000)]);
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch (error) {
+    console.warn(`Could not remove temporary Chromium profile ${profile}: ${error.message}`);
+  }
 }
 
 const failed = results.filter((result) => !result.passed);

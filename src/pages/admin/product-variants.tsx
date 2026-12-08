@@ -80,9 +80,11 @@ export default function ProductVariants() {
     setProducts(data || []);
   };
 
+  // Load once on mount; both loaders are recreated every render and are also called after each save.
   useEffect(() => {
     fetchVariants();
     fetchProducts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const openCreate = () => {

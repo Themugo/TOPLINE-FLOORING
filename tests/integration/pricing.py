@@ -1,0 +1,55 @@
+import sys,json,time; sys.path.insert(0,'/tmp/dbtest')
+exec(open('/tmp/dbtest/expiry_stock.py').read().split("RUN=str(int(time.time())%1000000)")[0])
+RUN=str(int(time.time())%1000000); N=[0]
+def phone(): N[0]+=1; return '07'+str(70000000+(int(RUN)*7+N[0]*131)%9000000)
+run(f"insert into public.products(name,slug,price,stock_quantity,in_stock,is_active,status) values ('Price Item {RUN}','price-item-{RUN}',1000,500,true,true,'active'),('Odd Price {RUN}','odd-price-{RUN}',333.33,500,true,true,'active'),('Sale Item {RUN}','sale-item-{RUN}',1000,500,true,true,'active')")
+P1=q1(f"select id from public.products where slug='price-item-{RUN}'"); P2=q1(f"select id from public.products where slug='odd-price-{RUN}'"); P3=q1(f"select id from public.products where slug='sale-item-{RUN}'")
+run(f"update public.products set sale_price=800, sale_start_date=now()-interval '1 day', sale_end_date=now()+interval '1 day' where id='{P3}'")
+run(f"insert into public.delivery_zones(zone_name,base_charge,free_delivery_minimum,is_active) values ('Zone {RUN}',500,5000,true)"); Z=q1(f"select id from public.delivery_zones where zone_name='Zone {RUN}'")
+def order(lines,zone=None,coupon=None,key=None,method='bank_transfer'):
+    key=key or f"p{RUN}{N[0]+1}"
+    items=json.dumps(lines); z=f"'{zone}'" if zone else 'NULL'; c=f"'{coupon}'" if coupon else 'NULL'
+    ok,r=call('anon',f"select public.create_secure_customer_order('Price Tester','{key}@example.co.ke','{phone()}','{items}'::jsonb,'',{c},{z},'Nairobi','{method}','{key}')")
+    return r if isinstance(r,dict) else {'success':False,'error':str(r)}
+def money(r,k): return float(r.get(k,0))
+print('=== Delivery charges')
+r=order([{"product_id":P1,"quantity":2}],Z); check('KES 2,000 order in a zone: 500 delivery added -> 2,500', r.get('success') and money(r,'total')==2500 and money(r,'delivery_charge')==500, r)
+r=order([{"product_id":P1,"quantity":5}],Z); check('exactly at the free-delivery minimum (5,000): free delivery', r.get('success') and money(r,'delivery_charge')==0 and money(r,'total')==5000, r)
+r=order([{"product_id":P1,"quantity":4}],Z); check('just below the minimum (4,000): charged', money(r,'delivery_charge')==500, r)
+print('=== Sale price and rounding')
+r=order([{"product_id":P3,"quantity":2}]); check('product sale price is used (2 x 800 = 1,600)', money(r,'total')==1600, r)
+print('   NOTE: sale_start_date/sale_end_date are not applied by the server and not exposed by any admin screen (dormant schema).')
+r=order([{"product_id":P2,"quantity":3}]); check('3 x 333.33 = 999.99 (no rounding loss)', abs(money(r,'total')-999.99)<0.001, r)
+print('=== Tampering and bad input')
+for name,lines in (('zero quantity',[{"product_id":P1,"quantity":0}]),('negative quantity',[{"product_id":P1,"quantity":-5}]),('fractional quantity',[{"product_id":P1,"quantity":1.5}]),('empty cart',[]),('unknown product',[{"product_id":"00000000-0000-0000-0000-000000000000","quantity":1}])):
+    r=order(lines); check(f'{name} refused', not r.get('success'), r)
+r=order([{"product_id":P1,"quantity":1,"price":1,"unit_price":1,"total":1}]); check('a client-supplied price is ignored (charged 1,000, not 1)', r.get('success') and money(r,'total')==1000, r)
+r=order([{"product_id":P1,"quantity":1},{"product_id":P1,"quantity":1}]); print('   same product on two lines ->',r.get('success'),money(r,'total'))
+check('duplicate lines for one product are priced correctly (2,000)', (not r.get('success')) or money(r,'total')==2000, r)
+print('=== Coupons (the order function takes the coupon id, as the storefront does after validate_coupon)')
+run(f"insert into public.coupons(code,coupon_type,discount_value,min_order_value,max_uses,is_active) values ('PCT{RUN}','percentage',10,1500,2,true),('FIX{RUN}','fixed',5000,0,5,true),('OLD{RUN}','percentage',10,0,5,true),('OFF{RUN}','percentage',10,0,5,false),('ONE{RUN}','percentage',20,0,1,true),('FUT{RUN}','percentage',10,0,5,true)")
+run(f"update public.coupons set end_date=now()-interval '1 day' where code='OLD{RUN}'; update public.coupons set start_date=now()+interval '2 days' where code='FUT{RUN}'")
+cid=lambda code: q1(f"select id from public.coupons where code='{code}{RUN}'")
+r=order([{"product_id":P1,"quantity":2}],coupon=cid('PCT')); check('10% coupon on 2,000 -> 1,800', r.get('success') and money(r,'total')==1800 and money(r,'discount_amount')==200, r)
+r=order([{"product_id":P1,"quantity":1}],coupon=cid('PCT')); check('coupon below its minimum order value is refused by the server', not r.get('success'), r); print('   ->',r.get('error'))
+r=order([{"product_id":P1,"quantity":2}],coupon=cid('FIX')); print('   fixed 5,000 on 2,000 -> total',money(r,'total'),'discount',money(r,'discount_amount'),'ok=',r.get('success'))
+check('a fixed discount larger than the order never makes the total negative', (not r.get('success')) or money(r,'total')>=0, r)
+for name,code in (('expired','OLD'),('disabled','OFF'),('not-yet-started','FUT')):
+    r=order([{"product_id":P1,"quantity":2}],coupon=cid(code)); check(f'{name} coupon sent directly (skipping validate_coupon) is refused', not r.get('success'), r); print('   ->',r.get('error'))
+r=order([{"product_id":P1,"quantity":2}],coupon='00000000-0000-0000-0000-000000000000'); check('unknown coupon id refused', not r.get('success'), r)
+r1=order([{"product_id":P1,"quantity":2}],coupon=cid('ONE')); r2=order([{"product_id":P1,"quantity":2}],coupon=cid('ONE'))
+check('single-use coupon: first order gets it, second is refused', r1.get('success') and not r2.get('success'), (r1.get('success'),r2)); print('   uses recorded:',q1(f"select current_uses||'/'||max_uses from public.coupons where code='ONE{RUN}'"))
+import threading
+run(f"update public.coupons set current_uses=0,max_uses=1 where code='ONE{RUN}'")
+res={}
+def go(i): res[i]=order([{"product_id":P1,"quantity":2}],coupon=cid('ONE'),key=f"race{RUN}{i}")
+ts=[threading.Thread(target=go,args=(i,)) for i in range(6)]; [t.start() for t in ts]; [t.join() for t in ts]
+wins=[i for i,v in res.items() if v.get('success')]; print('   6 simultaneous checkouts of a single-use coupon -> winners:',len(wins),'| uses:',q1(f"select current_uses||'/'||max_uses from public.coupons where code='ONE{RUN}'"))
+check('a single-use coupon cannot be redeemed twice at the same instant', len(wins)==1, len(wins))
+key=f"idem{RUN}"; before=q1(f"select current_uses from public.coupons where code='PCT{RUN}'"); a=order([{"product_id":P1,"quantity":2}],coupon=cid('PCT'),key=key); b=order([{"product_id":P1,"quantity":2}],coupon=cid('PCT'),key=key)
+after=q1(f"select current_uses from public.coupons where code='PCT{RUN}'")
+check('retrying the same checkout returns the same order', a.get('order_id')==b.get('order_id'), (a.get('order_id'),b.get('order_id')))
+check('and uses the coupon only once', int(after)-int(before)==1, (before,after))
+ok,v=call('anon',f"select public.validate_coupon('PCT{RUN}',3000)"); check('validate_coupon previews the discount (10% of 3,000 = 300)', ok and isinstance(v,dict) and v.get('discount_amount')==300, v)
+ok,v=call('anon',f"select public.validate_coupon('OLD{RUN}',3000)"); check('validate_coupon says an expired coupon is not valid', ok and isinstance(v,dict) and not v.get('valid'), v)
+print(f"\n{sum(1 for _,c in results if c)}/{len(results)}")

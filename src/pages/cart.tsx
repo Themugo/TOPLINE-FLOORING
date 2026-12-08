@@ -9,7 +9,7 @@ import { CustomerLayout } from '@/components/layout/CustomerLayout';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { useCart } from '@/hooks/use-cart';
 import { useDeliveryZones } from '@/hooks/use-data';
-import { formatKES } from '@/lib/utils';
+import { formatKES, isWholeShillingAmount } from '@/lib/utils';
 import { getProductPlaceholder, withFallback } from '@/lib/placeholders';
 import { createCustomerOrder, validateCoupon } from '@/lib/commerce';
 import { useToast } from '@/hooks/use-toast';
@@ -204,7 +204,7 @@ export default function Cart() {
 
     // M-Pesa STK push only accepts whole shillings. Catch this before an order is created, otherwise the buyer
     // would be left with a saved order whose M-Pesa payment can never start.
-    if (paymentMethod === 'mpesa' && Math.round(finalTotal * 100) % 100 !== 0) {
+    if (paymentMethod === 'mpesa' && !isWholeShillingAmount(finalTotal)) {
       toast({ title: 'M-Pesa needs a whole-shilling total', description: `Your total is ${formatKES(finalTotal)}, which includes cents. Please pay by card or bank transfer, or contact us to adjust the order.`, variant: 'destructive' });
       return;
     }

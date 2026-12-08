@@ -63,6 +63,7 @@
     "verify:doctor": "node scripts/verify-toolchain.mjs",
     "verify:ecommerce-stability": "node scripts/verify-ecommerce-stability.mjs",
     "verify:edge-function-deploy-config": "node scripts/verify-edge-function-deploy-config.mjs",
+    "verify:edge-functions-typecheck": "node scripts/verify-edge-functions-typecheck.mjs",
     "verify:email-registration-communications": "node scripts/verify-email-registration-communications-360.mjs",
     "verify:fulfillment-operations-360": "node scripts/verify-fulfillment-operations-360.mjs",
     "verify:generated-types": "node scripts/verify-generated-types.mjs",

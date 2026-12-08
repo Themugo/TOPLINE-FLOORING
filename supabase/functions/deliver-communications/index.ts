@@ -264,6 +264,16 @@ async function findAcceptedAttempt(item: OutboxMessage): Promise<{ reference: st
   return row ? { provider: row.provider, reference: row.provider_reference } : null;
 }
 
+/** What every provider send returns. SMS adds the provider's per-message status and cost. */
+type ProviderResult = {
+  provider: string;
+  reference: string | null;
+  httpStatus: number;
+  raw: unknown;
+  status?: string | null;
+  cost?: string | null;
+};
+
 async function processItem(item: OutboxMessage) {
   const requestId = crypto.randomUUID();
   let prior: { reference: string | null; provider: string } | null = null;
@@ -278,7 +288,7 @@ async function processItem(item: OutboxMessage) {
   }
   if (!prior) await recordAttempt(item, requestId, "started");
   try {
-    const result = prior
+    const result: ProviderResult = prior
       ? { provider: prior.provider, reference: prior.reference, httpStatus: 0, raw: { recovered_from_prior_accepted_attempt: true } as JsonRecord }
       : item.channel === "email" ? await sendEmail(item) : item.channel === "sms" ? await sendSms(item) : await sendWhatsApp(item);
     if (!prior) await recordAttempt(item, requestId, "accepted", result);
@@ -305,7 +315,7 @@ async function processItem(item: OutboxMessage) {
         p_provider_reference: result.reference,
         p_status: result.status === "success" ? "submitted" : (result.status || "submitted"),
         p_phone: item.recipient,
-        p_payload: result.raw ?? {},
+        p_payload: (result.raw ?? {}) as JsonRecord,
         p_cost: result.cost ? Number(result.cost.replace(/[^0-9.]/g, "")) || null : null,
       });
       if (reportError) console.error("initial SMS status audit failed", reportError);
