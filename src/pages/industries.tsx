@@ -65,11 +65,11 @@ export default function Industries() {
     <CustomerLayout>
       <Breadcrumbs items={[{ label: "Industries Served" }]} />
 
-      <section className="bg-secondary text-secondary-foreground py-20 md:py-28">
+      <section className="bg-[#0C2D57] text-white py-20 md:py-28">
         <div className="container mx-auto px-6 md:px-12 text-center">
-          <p className="text-primary text-xs uppercase tracking-[0.2em] font-sans font-medium mb-3">Industries</p>
+          <p className="text-lime-300 text-xs uppercase tracking-[0.2em] font-sans font-medium mb-3">Industries</p>
           <h1 className="font-display text-4xl md:text-5xl font-bold text-white mb-4">Industries We Serve</h1>
-          <p className="text-secondary-foreground/60 text-sm md:text-base max-w-2xl mx-auto font-light">
+          <p className="text-white/80 text-sm md:text-base max-w-2xl mx-auto font-light">
             Tailored flooring and waterproofing solutions for every sector
           </p>
         </div>
@@ -91,7 +91,7 @@ export default function Industries() {
                   return (
                     <Link key={ind.title} href={ind.href} className="group p-6 bg-background border border-border rounded-sm hover:border-primary/40 hover:shadow-lg transition-all">
                       {Icon && <Icon className="h-10 w-10 text-primary mb-4 group-hover:scale-110 transition-transform" />}
-                      <h3 className="font-display font-semibold text-foreground mb-2">{ind.title}</h3>
+                      <h2 className="font-display text-base font-semibold text-foreground mb-2">{ind.title}</h2>
                       <p className="text-muted-foreground text-sm font-light leading-relaxed">{ind.desc}</p>
                     </Link>
                   );

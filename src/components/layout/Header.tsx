@@ -5,7 +5,6 @@ import { Menu, X, ShoppingCart, Phone, Mail, MapPin, LogIn, Facebook, Instagram,
 import { useCart } from '@/hooks/use-cart';
 import { useSiteSettings, useNavigationMenus } from '@/hooks/use-data';
 import { telHref } from '@/lib/utils';
-import { useBrand } from '@/hooks/use-brand';
 import { BrandLockup } from '@/components/layout/BrandLockup';
 import { NavAnchor } from '@/components/layout/NavAnchor';
 import { isRouteActive } from '@/lib/nav-active';
@@ -71,7 +70,6 @@ export function Header() {
   const { menus: mobileMenus } = useNavigationMenus('mobile');
 
   // Brand identity (logo, wordmark, descriptor, slogan) comes from Admin > Site Settings via useBrand, shared with the footer and admin.
-  const brand = useBrand();
   const phone = settings.contact?.phone || '';
   const email = settings.contact?.email || '';
   const address = settings.contact?.address || '';
@@ -177,9 +175,9 @@ export function Header() {
             <Link
               href="/"
               className="group flex min-w-0 shrink-0 items-center gap-2.5 sm:gap-3 rounded-xl py-1 pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E6B78] focus-visible:ring-offset-2"
-              aria-label={`${brand.siteName} home`}
             >
               <BrandLockup variant="header" />
+              <span className="sr-only">, home page</span>
             </Link>
 
             <nav className="hidden lg:flex min-w-0 items-center gap-1" aria-label="Main navigation">
@@ -241,9 +239,8 @@ export function Header() {
               <Link
                 href="/portal"
                 className="hidden sm:flex items-center gap-2 px-2.5 py-2 text-[13px] font-semibold text-slate-600 hover:text-[#0C2D57] hover:bg-slate-50 rounded-lg transition-colors"
-                aria-label="Customer account"
               >
-                <UserRound className="w-4 h-4 text-[#6D28D9]" />
+                <UserRound className="w-4 h-4 text-[#6D28D9]" aria-hidden="true" />
                 <span>My Account</span>
               </Link>
 

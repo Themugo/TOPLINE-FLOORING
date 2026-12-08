@@ -108,7 +108,7 @@ export default function AdminLogin() {
   // Forgot password form
   if (resetMode) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+      <main className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="max-w-md w-full">
           <div className="text-center mb-8">
             <div className="w-16 h-16 rounded-full border-2 border-navy-600 flex items-center justify-center mx-auto mb-4 bg-white shadow-sm">
@@ -186,13 +186,13 @@ export default function AdminLogin() {
             )}
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   // Login form
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+    <main className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
           <button
@@ -331,6 +331,6 @@ export default function AdminLogin() {
           Access restricted to authorized personnel only
         </p>
       </div>
-    </div>
+    </main>
   );
 }

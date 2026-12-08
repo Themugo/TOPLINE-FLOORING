@@ -336,7 +336,7 @@ export default function Shop() {
               ) : loadError ? (
                 <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
                   <p className="font-semibold text-red-700">We could not load the shop right now.</p>
-                  <p className="mt-1 text-sm text-red-600">Please check your connection and try again.</p>
+                  <p className="mt-1 text-sm text-red-700">Please check your connection and try again.</p>
                   <button onClick={() => void refetch()} className="btn-primary mt-4">Try again</button>
                 </div>
               ) : filteredProducts.length > 0 ? (

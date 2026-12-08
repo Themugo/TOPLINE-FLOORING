@@ -271,7 +271,7 @@ export function RecentProjects() {
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-bold text-white text-sm sm:text-base">Have a specialized flooring or waterproofing project?</h4>
+              <h3 className="font-bold text-white text-sm sm:text-base">Have a specialized flooring or waterproofing project?</h3>
               <p className="text-navy-200 text-xs sm:text-sm">Our technical engineers provide on-site inspections and tailored material specifications.</p>
             </div>
           </div>
@@ -408,7 +408,7 @@ export function RecentProjects() {
               {/* Detailed Description */}
               {selectedProject.description && (
                 <div className="mb-6">
-                  <h4 className="font-semibold text-xs text-gray-300 uppercase tracking-wider mb-2">Project Overview</h4>
+                  <h3 className="font-semibold text-xs text-gray-300 uppercase tracking-wider mb-2">Project Overview</h3>
                   <p className="text-gray-300 text-sm leading-relaxed">
                     {selectedProject.description}
                   </p>
@@ -419,25 +419,25 @@ export function RecentProjects() {
               <div className="grid md:grid-cols-3 gap-4 mb-8">
                 {selectedProject.challenge && (
                   <div className="p-4 rounded-xl bg-gray-800/40 border border-gray-800">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-red-400 mb-1.5 flex items-center gap-1">
+                    <h3 className="font-bold text-xs uppercase tracking-wider text-red-400 mb-1.5 flex items-center gap-1">
                       <Layers className="w-3.5 h-3.5" /> Challenge
-                    </h4>
+                    </h3>
                     <p className="text-xs text-gray-300 leading-relaxed">{selectedProject.challenge}</p>
                   </div>
                 )}
                 {selectedProject.solution && (
                   <div className="p-4 rounded-xl bg-gray-800/40 border border-gray-800">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-primary-400 mb-1.5 flex items-center gap-1">
+                    <h3 className="font-bold text-xs uppercase tracking-wider text-primary-400 mb-1.5 flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5" /> Our Solution
-                    </h4>
+                    </h3>
                     <p className="text-xs text-gray-300 leading-relaxed">{selectedProject.solution}</p>
                   </div>
                 )}
                 {selectedProject.results && (
                   <div className="p-4 rounded-xl bg-gray-800/40 border border-gray-800">
-                    <h4 className="font-bold text-xs uppercase tracking-wider text-emerald-400 mb-1.5 flex items-center gap-1">
+                    <h3 className="font-bold text-xs uppercase tracking-wider text-emerald-400 mb-1.5 flex items-center gap-1">
                       <Sparkles className="w-3.5 h-3.5" /> Result & Impact
-                    </h4>
+                    </h3>
                     <p className="text-xs text-gray-300 leading-relaxed">{selectedProject.results}</p>
                   </div>
                 )}

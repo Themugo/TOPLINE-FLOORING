@@ -10,6 +10,8 @@
   --topline-page-background: #f7f6f3;
   --topline-surface: #ffffff;
   --topline-text: #17212b;
+  /* Outline buttons (src/components/ui/button.tsx) read this; it follows the text colour so it works on light and dark backgrounds. */
+  --button-outline: color-mix(in srgb, currentColor 28%, transparent);
   --topline-muted: #5f6b78;
   --topline-border: #ddd9d2;
   --topline-focus: #0e6b78;

@@ -221,7 +221,7 @@ export function LeadList({ leads, loading, onEdit, onDelete, onAddNew }: LeadLis
                                   setSelectedLead(null);
                                 }
                               }}
-                              className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors"
+                              className="w-full px-4 py-2 text-left text-sm text-red-700 hover:bg-red-50 transition-colors"
                             >
                               Delete
                             </button>

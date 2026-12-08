@@ -76,11 +76,11 @@ export default function About() {
     <CustomerLayout>
       <Breadcrumbs items={[{ label: "About Us" }]} />
 
-      <section className="bg-secondary text-secondary-foreground py-20 md:py-28">
+      <section className="bg-[#0C2D57] text-white py-20 md:py-28">
         <div className="container mx-auto px-6 md:px-12 text-center">
-          <p className="text-primary text-xs uppercase tracking-[0.2em] font-sans font-medium mb-3">{eyebrow}</p>
+          <p className="text-lime-300 text-xs uppercase tracking-[0.2em] font-sans font-medium mb-3">{eyebrow}</p>
           <h1 className="font-display text-4xl md:text-5xl font-bold text-white mb-4">{heroTitle}</h1>
-          <p className="text-secondary-foreground/60 text-sm md:text-base max-w-2xl mx-auto font-light">
+          <p className="text-white/80 text-sm md:text-base max-w-2xl mx-auto font-light">
             {heroSubtitle}
           </p>
         </div>

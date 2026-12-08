@@ -46,7 +46,7 @@ describe('mobile action bar', () => {
     const { default: App } = await import('@/App');
     render(<App />);
     await waitFor(() => expect(document.querySelector('nav[aria-label="Primary mobile navigation"]')).not.toBeNull(), { timeout: 10000 });
-    const quote = Array.from(document.querySelectorAll('nav[aria-label="Primary mobile navigation"] a')).find((a) => a.getAttribute('aria-label') === 'Request a quotation');
+    const quote = Array.from(document.querySelectorAll('nav[aria-label="Primary mobile navigation"] a')).find((a) => a.getAttribute('aria-label') === 'Get quote: request a quotation');
     expect(quote?.getAttribute('href')).toBe('/quotation');
   });
 

@@ -2,7 +2,6 @@ import { Link } from 'wouter';
 import { Phone, Mail, MapPin, Facebook, Instagram, Linkedin, Twitter } from 'lucide-react';
 import { useSiteSettings, useServices, useNavigationMenus } from '@/hooks/use-data';
 import { telHref } from '@/lib/utils';
-import { useBrand } from '@/hooks/use-brand';
 import { NavAnchor } from '@/components/layout/NavAnchor';
 import { BrandLockup } from '@/components/layout/BrandLockup';
 
@@ -22,7 +21,6 @@ export function Footer() {
   const { menus: footerMenus } = useNavigationMenus('footer');
 
   const siteName = settings.site_info?.name || DEFAULTS.name;
-  const brand = useBrand();
   const description = settings.site_info?.description || DEFAULTS.description;
 
   const phone = settings.contact?.phone || DEFAULTS.phone;
@@ -53,16 +51,16 @@ export function Footer() {
           <div>
             <Link
               href="/"
-              aria-label={`${brand.siteName} home`}
               className="group flex items-center gap-2.5 sm:gap-3 mb-6 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0E6B78] focus-visible:ring-offset-2"
             >
               <BrandLockup variant="footer" />
+              <span className="sr-only">, home page</span>
             </Link>
             <p className="text-sm text-navy-500 leading-relaxed">{description}</p>
           </div>
 
           <div>
-            <h3 className="font-semibold text-primary-600 mb-3">Quick Links</h3>
+            <h2 className="font-semibold text-primary-600 mb-3">Quick Links</h2>
             <nav aria-label="Footer quick links">
               <ul className="grid grid-cols-2 gap-x-4 md:grid-cols-1 lg:grid-cols-1 xl:grid-cols-2">
                 {(footerMenus.length > 0 ? footerMenus : [
@@ -94,7 +92,7 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="font-semibold text-primary-600 mb-3">Our Services</h3>
+            <h2 className="font-semibold text-primary-600 mb-3">Our Services</h2>
             <nav aria-label="Footer services">
               <ul>
                 {services.slice(0, 6).map((service) => (
@@ -117,7 +115,7 @@ export function Footer() {
           </div>
 
           <div className="min-w-0">
-            <h3 className="font-semibold text-primary-600 mb-4">Contact Info</h3>
+            <h2 className="font-semibold text-primary-600 mb-4">Contact Info</h2>
             <div className="space-y-4">
               {phone && (
                 <a

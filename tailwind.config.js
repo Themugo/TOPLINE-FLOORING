@@ -40,7 +40,10 @@ export default {
           700: '#081d3a',
           800: '#06172d',
           900: '#041020',
-          950: '#030a15'
+          950: '#030a15',
+          DEFAULT: '#0c2d57',
+          foreground: '#ffffff',
+          border: '#0a2548'
         },
         navy: {
           50: '#eff5fc',
@@ -48,7 +51,7 @@ export default {
           200: '#bad4f0',
           300: '#8db7e5',
           400: '#5b96d6',
-          500: '#2f77c4',
+          500: '#2768ae',
           600: '#1f5fa8',
           700: '#184a8a',
           800: '#12396d',
@@ -93,13 +96,36 @@ export default {
           700: '#0a4650',
           800: '#08373f',
           900: '#062a31',
-          950: '#041d22'
+          950: '#041d22',
+          DEFAULT: '#eef3fa',
+          foreground: '#0c2d57'
         },
         cream: {
           50: '#f8f7f4',
           100: '#f1efeb',
           200: '#e7e3dc',
           DEFAULT: '#f1efeb'
+        },
+        // Semantic tokens used by the shared UI kit (src/components/ui/*) and
+        // pages (bg-primary, text-muted-foreground, bg-card, border-input …).
+        // Without these, Tailwind emits no CSS for those classes and buttons,
+        // badges, popovers, dialogs and helper text lose their colours.
+        background: '#ffffff',
+        foreground: '#17212b',
+        border: '#e3dfd8',
+        input: '#cfcac1',
+        ring: '#4f7db3',
+        muted: { DEFAULT: '#f1efeb', foreground: '#5f6b78' },
+        card: { DEFAULT: '#ffffff', foreground: '#17212b' },
+        popover: { DEFAULT: '#ffffff', foreground: '#17212b' },
+        secondary: { DEFAULT: '#f1efeb', foreground: '#0c2d57', border: '#e3dfd8' },
+        destructive: { DEFAULT: '#b91c1c', foreground: '#ffffff', border: '#991b1b' },
+        sidebar: {
+          DEFAULT: '#ffffff',
+          foreground: '#17212b',
+          accent: { DEFAULT: '#eef3fa', foreground: '#0c2d57' },
+          border: '#e3dfd8',
+          ring: '#4f7db3',
         },
       },
       boxShadow: {

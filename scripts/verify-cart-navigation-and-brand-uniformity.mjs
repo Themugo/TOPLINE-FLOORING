@@ -22,6 +22,11 @@ assert.match(detail, declaresSetLocation, 'Product detail declares setLocation f
 assert.match(shop, /type="button"[\s\S]{0,160}handleAddToCart/, 'Add-to-cart control cannot submit a surrounding form');
 assert.match(header, /<BrandLockup variant="header"/, 'Navbar uses the shared brand lockup');
 assert.match(footer, /<BrandLockup variant="footer"/, 'Footer reuses the shared brand lockup');
-assert.match(footer, /href="\/"[\s\S]{0,120}aria-label=\{`\$\{brand\.siteName\} home`\}/, 'Footer logo links home accessibly');
+// Logo links take their accessible name from the visible lockup text (WCAG 2.5.3 label-in-name) plus a
+// screen-reader-only "home page" suffix; an aria-label would override the visible wording.
+for (const [name, src, variant] of [['Footer', footer, 'footer'], ['Navbar', header, 'header']]) {
+  assert.match(src, new RegExp(`href="/"[\\s\\S]{0,260}<BrandLockup variant="${variant}" />\\s*<span className="sr-only">, home page</span>`), `${name} logo links home accessibly`);
+  assert.doesNotMatch(src, /aria-label=\{`\$\{brand\.siteName\} home`\}/, `${name} logo has no aria-label overriding its visible text`);
+}
 assert.match(app, /location\s*===\s*'\/cart'[\s\S]{0,180}<Cart\s*\/>/, 'App retains the cart route');
-console.log('PASS: shop/cart reliability and brand uniformity (15 assertions)');
+console.log('PASS: shop/cart reliability and brand uniformity (18 assertions)');

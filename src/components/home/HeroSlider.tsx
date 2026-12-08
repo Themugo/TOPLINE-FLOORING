@@ -152,7 +152,7 @@ export default function HeroSlider({
 
       <div className="absolute inset-0 z-20 flex flex-col justify-center lg:justify-end pb-12 sm:pb-16 md:pb-20 lg:pb-24 px-4 sm:px-8 md:px-16">
         <div className="max-w-4xl transition-all duration-500 ease-in-out">
-          <p className="text-primary text-xs sm:text-sm uppercase tracking-[0.25em] font-sans font-medium mb-2 sm:mb-3 drop-shadow-sm">
+          <p className="text-lime-300 text-xs sm:text-sm uppercase tracking-[0.25em] font-sans font-medium mb-2 sm:mb-3 drop-shadow-sm">
             {settings?.company_name || 'Topline Flooring & Waterproofing'}
           </p>
           <h1 className="font-display text-xl sm:text-2xl md:text-3xl lg:text-5xl font-bold text-white leading-tight mb-2 sm:mb-3 max-w-4xl drop-shadow-lg">
@@ -166,7 +166,7 @@ export default function HeroSlider({
           <div className="flex flex-wrap gap-2 sm:gap-3">
             {slides[currentSlide].button_link && slides[currentSlide].button_text && (
               <Link href={slides[currentSlide].button_link!}>
-                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-sans font-medium px-5 sm:px-7 h-10 sm:h-11 rounded-sm tracking-wide text-xs sm:text-sm shadow-lg">
+                <Button className="bg-lime-400 hover:bg-lime-300 text-primary-900 font-sans font-medium px-5 sm:px-7 h-10 sm:h-11 rounded-sm tracking-wide text-xs sm:text-sm shadow-lg">
                   {slides[currentSlide].button_text} <ArrowRight className="ml-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </Button>
               </Link>
@@ -177,7 +177,7 @@ export default function HeroSlider({
                   variant="outline"
                   className="border-white/40 text-white hover:bg-white/10 font-sans font-medium px-4 sm:px-6 h-10 sm:h-11 rounded-sm tracking-wide backdrop-blur-sm text-xs sm:text-sm shadow-lg"
                 >
-                  <Phone className="mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
+                  <Phone className="mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4 text-lime-300" />
                   {settings.phone}
                 </Button>
               </a>

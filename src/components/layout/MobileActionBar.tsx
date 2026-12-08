@@ -38,7 +38,7 @@ export function MobileActionBar() {
         <span className="flex h-7 w-10 items-center justify-center rounded-full bg-[#E3F6E9]"><WhatsAppIcon className="h-[18px] w-[18px]" aria-hidden="true" /></span>
         <span>WhatsApp</span>
       </a>
-      <Link href="/quotation" aria-label="Request a quotation" aria-current={current('/quotation')} className={`${base} text-[#0C2D57]`}>
+      <Link href="/quotation" aria-label="Get quote: request a quotation" aria-current={current('/quotation')} className={`${base} text-[#0C2D57]`}>
         <span className="flex h-7 w-10 items-center justify-center rounded-full bg-[#B4E33D] shadow-sm"><ReceiptText className="h-[18px] w-[18px]" aria-hidden="true" /></span>
         <span>Get quote</span>
       </Link>

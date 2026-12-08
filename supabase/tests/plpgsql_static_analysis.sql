@@ -50,6 +50,11 @@ END $do$;
 DELETE FROM plpgsql_findings
 WHERE fn LIKE 'emit_customer_journey_event() on %' AND fn NOT LIKE '% on quotations'
   AND message = 'record "new" has no field "email"';
+-- Likewise NEW.customer_email is read only in its `orders` branch (unambiguous email fallback added by
+-- 20261107210000_phase_19_order_confirmation_delivery_reliability.sql).
+DELETE FROM plpgsql_findings
+WHERE fn LIKE 'emit_customer_journey_event() on %' AND fn NOT LIKE '% on orders'
+  AND message = 'record "new" has no field "customer_email"';
 
 SELECT CASE
   WHEN NOT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'plpgsql_check')

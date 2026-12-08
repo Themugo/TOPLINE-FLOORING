@@ -265,14 +265,13 @@ export default function Quotation() {
               <div className="bg-[#0C2D57] rounded-2xl border border-slate-700 p-6 text-white shadow-xl space-y-5" aria-live="polite">
                 <div className="flex items-center gap-2 pb-3 border-b border-white/10">
                   <Calculator className="w-5 h-5 text-primary-400" />
-                  <h3 className="font-display font-bold text-base text-white">Your request at a glance</h3>
+                  <h2 className="font-display font-bold text-base text-white">Your request at a glance</h2>
                 </div>
-                <dl className="space-y-3 text-xs">
-                  <div>
+                <dl className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="col-span-2">
                     <dt className="font-bold text-gray-300 mb-1">Service / category</dt>
                     <dd className="font-semibold text-primary-100 bg-white/5 p-2.5 rounded-xl border border-white/10">{form.project_type || 'Select a service'}</dd>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
                     <div>
                       <dt className="font-bold text-gray-300 mb-1">Area</dt>
                       <dd className="font-mono font-bold text-white bg-white/5 p-2.5 rounded-xl border border-white/10">{Number.isFinite(areaNumber) && areaNumber > 0 ? `${areaNumber} sqm` : isMaterialEnquiry ? 'Not needed' : '—'}</dd>
@@ -281,7 +280,6 @@ export default function Quotation() {
                       <dt className="font-bold text-gray-300 mb-1">Timeline</dt>
                       <dd className="font-semibold text-gray-300 bg-white/5 p-2.5 rounded-xl border border-white/10 truncate">{form.timeline}</dd>
                     </div>
-                  </div>
                 </dl>
                 <p className="text-[11px] leading-5 text-gray-300">
                   Pricing is prepared by our team after reviewing your scope and site, so you receive a quotation based on measured requirements rather than a generic rate.
@@ -290,9 +288,9 @@ export default function Quotation() {
 
               {/* Requirements & Callout Card */}
               <div className="bg-white rounded-2xl border border-gray-200/80 p-6 shadow-2xs space-y-4">
-                <h3 className="font-display font-bold text-navy-950 text-sm">
+                <h2 className="font-display font-bold text-navy-950 text-sm">
                   Why Contractors Choose {companyName}
-                </h3>
+                </h2>
                 <div className="space-y-3 text-xs text-gray-600">
                   <div className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />

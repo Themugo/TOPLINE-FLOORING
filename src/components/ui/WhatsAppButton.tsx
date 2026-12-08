@@ -24,7 +24,7 @@ export function WhatsAppButton() {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 hidden md:flex flex-col items-end">
+    <aside aria-label="WhatsApp chat" className="fixed bottom-5 right-5 z-50 hidden md:flex flex-col items-end">
       {/* Sleek Quick Chat Popover */}
       {isOpen && (
         <div className="mb-3 w-72 sm:w-80 bg-white rounded-2xl shadow-2xl border border-gray-200 overflow-hidden animate-in fade-in slide-in-from-bottom-3 duration-200">
@@ -86,7 +86,7 @@ export function WhatsAppButton() {
       {/* Small & Communicating Floating Toggle */}
       <div className="relative flex items-center group">
         {/* Hover label tooltip */}
-        <span className="mr-2 text-xs font-semibold px-2.5 py-1 bg-gray-900 text-white rounded-lg shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none hidden sm:inline-block">
+        <span aria-hidden="true" className="mr-2 text-xs font-semibold px-2.5 py-1 bg-gray-900 text-white rounded-lg shadow-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none hidden sm:inline-block">
           Chat on WhatsApp
         </span>
 
@@ -105,8 +105,6 @@ export function WhatsAppButton() {
           </span>
         </button>
       </div>
-    </div>
+    </aside>
   );
 }
-
-

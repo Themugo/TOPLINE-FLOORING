@@ -7,7 +7,7 @@ const checks = [];
 const check = (name, condition) => checks.push({ name, pass: Boolean(condition) });
 
 check('Wordmark is driven by the brand setting with a Topline default', /wordmark: 'Topline'/.test(read('src/lib/brand.ts')) && /brand\.wordmark/.test(read('src/components/layout/BrandLockup.tsx')));
-check('Default FLOORING & WATERPROOFING descriptor is defined once and editable', /descriptor: 'FLOORING & WATERPROOFING'/.test(read('src/lib/brand.ts')) && /useBrand\(\)/.test(header));
+check('Default FLOORING & WATERPROOFING descriptor is defined once and editable', /descriptor: 'FLOORING & WATERPROOFING'/.test(read('src/lib/brand.ts')) && /useBrand\(\)/.test(read('src/components/layout/BrandLockup.tsx')) && /<BrandLockup variant="header"/.test(header));
 check('Brand promise is presented on large desktop layouts', /Professional Solutions for Lasting Spaces/.test(read('src/lib/brand.ts')) && /hidden lg:block/.test(read('src/components/layout/BrandLockup.tsx')));
 check('Header references the dedicated scalable brand mark asset', /logoUrl: '\/topline-brand-mark\.svg'/.test(read('src/lib/brand.ts')) && /<BrandLockup variant="header"/.test(header) && /viewBox="0 0 120 104"/.test(mark));
 check('Logo uses approved Ocean and Signal Lime tokens', /#0C2D57/.test(mark) && /#B4E33D/.test(mark));

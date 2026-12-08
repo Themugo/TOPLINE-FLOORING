@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { handlePreflight, jsonResponse } from "../_shared/cors.ts";
+import { constantTimeEqual } from "../_shared/security.ts";
 
 interface AttemptRow {
   id: string;
@@ -64,7 +65,7 @@ Deno.serve(async (req: Request) => {
     .eq("id", attemptId)
     .maybeSingle();
   const attempt = attemptData as AttemptRow | null;
-  if (attemptError || !attempt || !attempt.public_token_hash || attempt.public_token_hash !== (await sha256Hex(token))) {
+  if (attemptError || !attempt || !attempt.public_token_hash || !constantTimeEqual(attempt.public_token_hash, await sha256Hex(token))) {
     return jsonResponse(req, 404, { success: false, error: "Payment attempt not found" });
   }
 

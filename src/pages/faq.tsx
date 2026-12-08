@@ -37,11 +37,11 @@ export default function FAQ() {
     <CustomerLayout>
       <Breadcrumbs items={[{ label: "FAQs" }]} />
 
-      <section className="bg-secondary text-secondary-foreground py-20 md:py-28">
+      <section className="bg-[#0C2D57] text-white py-20 md:py-28">
         <div className="container mx-auto px-6 md:px-12 text-center">
-          <p className="text-primary text-xs uppercase tracking-[0.2em] font-sans font-medium mb-3">FAQs</p>
+          <p className="text-lime-300 text-xs uppercase tracking-[0.2em] font-sans font-medium mb-3">FAQs</p>
           <h1 className="font-display text-4xl md:text-5xl font-bold text-white mb-4">Frequently Asked Questions</h1>
-          <p className="text-secondary-foreground/60 text-sm md:text-base max-w-2xl mx-auto font-light">
+          <p className="text-white/80 text-sm md:text-base max-w-2xl mx-auto font-light">
             Everything you need to know about our services
           </p>
         </div>
